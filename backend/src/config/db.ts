@@ -1,5 +1,6 @@
-const { Pool } = require("pg");
-require("dotenv").config();
+
+import { Pool } from "pg";
+import "dotenv/config";
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -12,8 +13,8 @@ pool.on("connect", () => {
   console.log("PostgreSQL connection established");
 });
 
-pool.on("error", (error) => {
+pool.on("error", (error: Error) => {
   console.error("Unexpected database error:", error.message);
 });
 
-module.exports = pool;
+export default pool;
