@@ -1,0 +1,56 @@
+import { NextFunction, Request, Response } from "express";
+import jwt from "jsonwebtoken";
+
+declare global {
+  namespace Express {
+    interface Request {
+      userId?: string;
+    }
+  }
+}
+
+export const authenticate = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  const authorization = req.headers.authorization;
+  const token = authorization?.startsWith("Bearer ")
+    ? authorization.slice(7)
+    : null;
+  const jwtSecret = process.env.JWT_SECRET;
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+  }
+
+  if (!jwtSecret) {
+    console.error("JWT_SECRET is not configured");
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+
+  try {
+    const payload = jwt.verify(token, jwtSecret);
+
+    if (typeof payload === "string" || !payload.sub) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid authentication token",
+      });
+    }
+
+    req.userId = payload.sub;
+    return next();
+  } catch {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired authentication token",
+    });
+  }
+};
