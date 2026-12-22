@@ -1,6 +1,11 @@
 
 import { Router } from "express";
-import { login, register, updateProfile } from "./auth.controller";
+import {
+  currentUser,
+  login,
+  register,
+  updateProfile,
+} from "./auth.controller";
 import {
   validateLogin,
   validateProfile,
@@ -12,6 +17,7 @@ const router = Router();
 
 router.post("/register", validateRegister, register);
 router.post("/login", validateLogin, login);
+router.get("/me", authenticate, currentUser);
 router.put("/profile", authenticate, validateProfile, updateProfile);
 
 export default router;

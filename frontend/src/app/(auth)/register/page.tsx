@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from "react";
@@ -6,13 +5,25 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { registerUser } from "@/services/auth.service";
 
+type RegistrableRole = "customer" | "delivery" | "restaurant_manager";
+
+interface RegisterFormData {
+  fullName: string;
+  email: string;
+  phone: string;
+  role: RegistrableRole;
+  password: string;
+  confirmPassword: string;
+}
+
 export default function RegisterPage() {
   const router = useRouter();
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<RegisterFormData>({
     fullName: "",
     email: "",
     phone: "",
+    role: "customer",
     password: "",
     confirmPassword: "",
   });
@@ -23,7 +34,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     setFormData((prev) => ({
       ...prev,
@@ -61,6 +72,7 @@ export default function RegisterPage() {
         fullName: formData.fullName.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
+        role: formData.role,
         password: formData.password,
         confirmPassword: formData.confirmPassword,
       });
@@ -190,6 +202,28 @@ export default function RegisterPage() {
               placeholder="9876543210"
               className="w-full px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition"
             />
+          </div>
+
+          {/* Account Role */}
+          <div>
+            <label
+              htmlFor="role"
+              className="block text-xs font-bold text-gray-800 mb-1.5"
+            >
+              Role
+            </label>
+            <select
+              id="role"
+              name="role"
+              required
+              value={formData.role}
+              onChange={handleChange}
+              className="w-full px-3.5 py-2.5 text-sm text-gray-900 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition"
+            >
+              <option value="customer">Customer</option>
+              <option value="delivery">Delivery</option>
+              <option value="restaurant_manager">Restaurant Manager</option>
+            </select>
           </div>
 
           {/* Password */}

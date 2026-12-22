@@ -1,10 +1,10 @@
-
 import pool from "../../config/db";
 
 interface CreateUserData {
   fullName: string;
   email: string;
   phone: string;
+  role: "customer" | "delivery" | "restaurant_manager";
   passwordHash: string;
 }
 
@@ -28,6 +28,17 @@ export const findLoginUserByEmail = async (email: string) => {
   return result.rows[0];
 };
 
+export const findUserById = async (userId: string) => {
+  const result = await pool.query(
+    `SELECT id, name, email, phone, role
+     FROM users
+     WHERE id = $1`,
+    [userId]
+  );
+
+  return result.rows[0];
+};
+
 export const createUser = async (user: CreateUserData) => {
   const result = await pool.query(
     `INSERT INTO users
@@ -39,7 +50,7 @@ export const createUser = async (user: CreateUserData) => {
       user.email,
       user.phone,
       user.passwordHash,
-      "customer",
+      user.role,
     ]
   );
 

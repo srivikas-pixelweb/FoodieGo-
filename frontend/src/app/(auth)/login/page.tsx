@@ -30,14 +30,18 @@ export default function LoginPage() {
       localStorage.setItem("token", result.token);
       localStorage.setItem("user", JSON.stringify(result.user));
 
+      const role = result.user.role.trim().toLowerCase();
       const redirectByRole: Record<string, string> = {
-        customer: "/Dashboard",
+        customer: "/dashboard",
         owner: "/owner",
-        delivery: "/delivery",
+        restaurant_manager: "/owner",
+        restaurant_owner: "/owner",
+        delivery: "/delivery/dashboard",
+        delivery_partner: "/delivery/dashboard",
         admin: "/admin",
       };
 
-      router.push(redirectByRole[result.user.role] ?? "/Dashboard");
+      router.push(redirectByRole[role] ?? "/dashboard");
     } catch (err: unknown) {
       if (
         typeof err === "object" &&

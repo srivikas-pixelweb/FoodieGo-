@@ -1,9 +1,9 @@
-
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import {
   findUserByEmail,
   findLoginUserByEmail,
+  findUserById,
   createUser,
   updateUserProfile as updateUserProfileRecord,
 } from "./auth.repository";
@@ -12,6 +12,7 @@ interface RegisterData {
   fullName: string;
   email: string;
   phone: string;
+  role: "customer" | "delivery" | "restaurant_manager";
   password: string;
 }
 
@@ -28,6 +29,7 @@ export const registerUser = async (data: RegisterData) => {
     fullName: data.fullName,
     email: data.email,
     phone: data.phone,
+    role: data.role,
     passwordHash,
   });
 
@@ -93,4 +95,8 @@ export const updateUserProfile = async (
   }
 
   return user;
+};
+
+export const getCurrentUser = async (userId: string) => {
+  return findUserById(userId);
 };
