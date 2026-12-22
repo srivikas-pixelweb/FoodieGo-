@@ -52,12 +52,6 @@ export default function Footer() {
             Portals
           </h3>
           <Link
-            href="/admin"
-            className="text-[13px] text-[#5A5552] hover:text-[#222222] transition-colors w-fit"
-          >
-            Admin Dashboard
-          </Link>
-          <Link
             href="/delivery"
             className="text-[13px] text-[#5A5552] hover:text-[#222222] transition-colors w-fit"
           >

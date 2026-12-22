@@ -27,7 +27,7 @@ export default function AuthLayout({
         </Link>
 
         <Link
-          href="/Dashboard"
+          href="/dashboard"
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#5A5552] hover:text-[#222222] transition-colors"
         >
           <ArrowLeft size={15} aria-hidden="true" />

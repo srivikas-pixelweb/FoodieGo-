@@ -7,6 +7,9 @@ export const registerSchema = z
     fullName: z.string().min(3, "Name must contain at least 3 characters"),
     email: z.string().email("Invalid email address"),
     phone: z.string().min(10, "Enter a valid phone number"),
+    role: z
+      .enum(["customer", "delivery", "restaurant_manager"])
+      .default("customer"),
     password: z.string().min(8, "Password must contain at least 8 characters"),
     confirmPassword: z.string(),
   })
