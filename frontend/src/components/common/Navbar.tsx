@@ -74,7 +74,7 @@ export default function Navbar() {
         >
           {/* Home */}
           <Link
-            href="/Dashboard"
+            href="/dashboard"
             aria-current={isDashboardActive ? "page" : undefined}
             className={`text-[14px] font-semibold py-1 transition-colors ${
               isDashboardActive
@@ -175,7 +175,7 @@ export default function Navbar() {
 
             {/* Home */}
             <Link
-              href="/Dashboard"
+              href="/dashboard"
               onClick={() => setMobileMenuOpen(false)}
               className={`px-3 py-2 rounded-xl text-[14px] font-semibold ${
                 isDashboardActive

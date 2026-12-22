@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 import {
   loginUser,
   registerUser,
+  getCurrentUser,
   updateUserProfile,
 } from "./auth.service";
 
@@ -60,6 +61,37 @@ export const login = async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       message: "Internal server error",
+    });
+  }
+};
+
+export const currentUser = async (req: Request, res: Response) => {
+  if (!req.userId) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+  }
+
+  try {
+    const user = await getCurrentUser(req.userId);
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "User account not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: user,
+    });
+  } catch (error) {
+    console.error("GET CURRENT USER ERROR:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Could not verify the current user",
     });
   }
 };
