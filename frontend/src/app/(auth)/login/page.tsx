@@ -5,7 +5,7 @@ import { useState, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
-import { getDashboardPath, loginUser } from "@/services/auth.service";
+import { loginUser } from "@/services/auth.service";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,7 +30,18 @@ export default function LoginPage() {
       sessionStorage.setItem("token", result.token);
       sessionStorage.setItem("user", JSON.stringify(result.user));
 
-      router.push(getDashboardPath(result.user.role));
+      const role = result.user.role.trim().toLowerCase();
+      const redirectByRole: Record<string, string> = {
+        customer: "/dashboard",
+        owner: "/owner",
+        restaurant_manager: "/owner",
+        restaurant_owner: "/owner",
+        delivery: "/delivery/dashboard",
+        delivery_partner: "/delivery/dashboard",
+        admin: "/admin/dashboard",
+      };
+
+      router.push(redirectByRole[role] ?? "/dashboard");
     } catch (err: unknown) {
       if (
         typeof err === "object" &&

@@ -18,14 +18,26 @@ export default function Navbar() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCustomer, setIsCustomer] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   // Check authentication after client component mounts
   useEffect(() => {
-    const token = sessionStorage.getItem("token");
+    const token = localStorage.getItem("token");
+    const storedUser = localStorage.getItem("user");
+    let role: string | undefined;
+
+    if (storedUser) {
+      try {
+        role = (JSON.parse(storedUser) as { role?: string }).role;
+      } catch (error: unknown) {
+        console.error("Could not read the saved user role:", error);
+      }
+    }
 
     setIsAuthenticated(Boolean(token));
+    setIsCustomer(role?.trim().toLowerCase() === "customer");
     setIsMounted(true);
   }, []);
 
@@ -128,7 +140,7 @@ export default function Navbar() {
           )}
 
           {/* Profile and Logout */}
-          {isMounted && isAuthenticated && (
+          {isMounted && isAuthenticated && isCustomer && (
             <>
               <Link
                 href="/profile"
@@ -224,7 +236,7 @@ export default function Navbar() {
             )}
 
             {/* Mobile Profile */}
-            {isMounted && isAuthenticated && (
+            {isMounted && isAuthenticated && isCustomer && (
               <>
                {/* Cart */}
           <Link
