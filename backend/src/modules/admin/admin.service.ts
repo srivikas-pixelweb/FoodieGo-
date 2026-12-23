@@ -29,7 +29,94 @@ const getAllUsers = async () => {
     }));
 };
 
+// ===============================
+// RESTAURANTS
+// ===============================
+
+const getAllRestaurants = async () => {
+    const restaurants = await adminRepository.getAllRestaurants();
+
+    return restaurants.map((restaurant) => ({
+        id: restaurant.id,
+        name: restaurant.name,
+        address: restaurant.address,
+        status: restaurant.status,
+        ownerId: restaurant.owner_id,
+        ownerName: restaurant.owner_name,
+        ownerEmail: restaurant.owner_email,
+        createdAt: restaurant.created_at,
+    }));
+};
+
+const updateRestaurantStatus = async (
+    id: string,
+    status: "pending" | "approved" | "rejected" | "suspended"
+) => {
+    return await adminRepository.updateRestaurantStatus(id, status);
+};
+
+// ===============================
+// RESTAURANT MANAGERS
+// ===============================
+
+const getAllRestaurantManagers = async () => {
+    const managers = await adminRepository.getAllRestaurantManagers();
+
+    return managers.map((manager) => ({
+        id: manager.id,
+        name: manager.name,
+        email: manager.email,
+        phone: manager.phone || "N/A",
+
+        restaurant: {
+            id: manager.restaurant_id,
+            name: manager.restaurant_name,
+            address: manager.restaurant_address,
+            status: manager.restaurant_status,
+        },
+    }));
+};
+
+// ===============================
+// DELIVERY PARTNERS
+// ===============================
+
+const getAllDeliveryPartners = async () => {
+    const partners = await adminRepository.getAllDeliveryPartners();
+
+    return partners.map((partner) => ({
+        id: partner.user_id,
+        name: partner.name,
+        email: partner.email,
+        phone: partner.phone || "N/A",
+        vehicleType: partner.vehicle_type,
+        vehicleNumber: partner.vehicle_number,
+        availability: partner.availability_status,
+    }));
+};
+
+const updateDeliveryPartnerAvailability = async (
+    id: string,
+    availability: "online" | "offline" | "busy"
+) => {
+    return await adminRepository.updateDeliveryPartnerAvailability(
+        id,
+        availability
+    );
+};
+
+
+// ===============================
+// EXPORT
+// ===============================
+
+
 export default {
     getAdminStats,
-    getAllUsers
+    getAllUsers,
+    getAllRestaurants,
+    updateRestaurantStatus,
+    getAllRestaurantManagers,
+    getAllDeliveryPartners,
+    updateDeliveryPartnerAvailability
 };
