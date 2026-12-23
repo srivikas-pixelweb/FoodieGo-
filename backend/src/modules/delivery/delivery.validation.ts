@@ -1,0 +1,81 @@
+import { NextFunction, Request, Response } from "express";
+import { z } from "zod";
+
+const profileSchema = z.object({
+  name: z.string().trim().min(3, "Name must contain at least 3 characters"),
+  email: z.string().trim().email("Invalid email address"),
+  phone: z.string().trim().min(10, "Enter a valid phone number"),
+  vehicleType: z
+    .string()
+    .trim()
+    .max(50)
+    .nullable()
+    .transform((value) => value || null),
+  vehicleNumber: z
+    .string()
+    .trim()
+    .max(50)
+    .nullable()
+    .transform((value) => value || null),
+});
+
+const availabilitySchema = z.object({
+  availability: z.enum(["online", "offline"]),
+});
+
+const orderIdSchema = z.string().uuid();
+
+export const validateDeliveryProfile = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  const result = profileSchema.safeParse(req.body);
+
+  if (!result.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: result.error.flatten().fieldErrors,
+    });
+  }
+
+  req.body = result.data;
+  return next();
+};
+
+export const validateAvailability = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  const result = availabilitySchema.safeParse(req.body);
+
+  if (!result.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Availability must be online or offline",
+      errors: result.error.flatten().fieldErrors,
+    });
+  }
+
+  req.body = result.data;
+  return next();
+};
+
+export const validateOrderId = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  const result = orderIdSchema.safeParse(req.params.orderId);
+
+  if (!result.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid order id",
+    });
+  }
+
+  return next();
+};

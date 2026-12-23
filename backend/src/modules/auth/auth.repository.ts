@@ -40,21 +40,42 @@ export const findUserById = async (userId: string) => {
 };
 
 export const createUser = async (user: CreateUserData) => {
-  const result = await pool.query(
-    `INSERT INTO users
-      (name, email, phone, password_hash, role)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING id, name, email, phone, role, created_at`,
-    [
-      user.fullName,
-      user.email,
-      user.phone,
-      user.passwordHash,
-      user.role,
-    ]
-  );
+  const client = await pool.connect();
 
-  return result.rows[0];
+  try {
+    await client.query("BEGIN");
+
+    const result = await client.query(
+      `INSERT INTO users
+        (name, email, phone, password_hash, role)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, name, email, phone, role, created_at`,
+      [
+        user.fullName,
+        user.email,
+        user.phone,
+        user.passwordHash,
+        user.role,
+      ]
+    );
+    const createdUser = result.rows[0];
+
+    if (user.role === "delivery") {
+      await client.query(
+        `INSERT INTO delivery_partner_profiles (user_id)
+         VALUES ($1)`,
+        [createdUser.id]
+      );
+    }
+
+    await client.query("COMMIT");
+    return createdUser;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 export const updateUserProfile = async (

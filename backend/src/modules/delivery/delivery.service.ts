@@ -1,0 +1,142 @@
+import {
+  acceptAvailableOrder as acceptAvailableOrderRecord,
+  findAvailableOrders as findAvailableOrdersRecord,
+  findDashboardSummary,
+  findDeliveryProfile as findDeliveryProfileRecord,
+  findRecentCompletedTrips,
+  updateDeliveryAvailability as updateDeliveryAvailabilityRecord,
+  updateDeliveryProfile as updateDeliveryProfileRecord,
+  type DeliveryProfileUpdate,
+} from "./delivery.repository";
+
+export class DeliveryServiceError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DeliveryServiceError";
+  }
+}
+
+const getDashboard = async (deliveryPartnerId: string) => {
+  const summary = await findDashboardSummary(deliveryPartnerId);
+
+  if (!summary) {
+    return null;
+  }
+
+  const trips = await findRecentCompletedTrips(deliveryPartnerId);
+
+  return {
+    completedDeliveries: summary.completed_deliveries,
+    availabilityStatus: summary.availability_status,
+    recentTrips: trips.map((trip) => ({
+      orderId: trip.order_id,
+      restaurant: trip.restaurant_name,
+      status: "delivered" as const,
+    })),
+  };
+};
+
+const getAvailableOrders = async (deliveryPartnerId: string) => {
+  const profile = await findDeliveryProfileRecord(deliveryPartnerId);
+
+  if (!profile) {
+    return null;
+  }
+
+  const availableOrders =
+    profile.availability_status === "online"
+      ? await findAvailableOrdersRecord(deliveryPartnerId)
+      : [];
+
+  return {
+    availabilityStatus: profile.availability_status,
+    availableOrders: availableOrders.map((order) => ({
+      orderId: order.order_id,
+      restaurantName: order.restaurant_name,
+      restaurantAddress: order.restaurant_address,
+      customerName: order.customer_name,
+      deliveryAddress: order.delivery_address,
+      deliveryCity: order.delivery_city,
+      deliveryPincode: order.delivery_pincode,
+      items: order.items,
+      createdAt: order.created_at,
+    })),
+  };
+};
+
+const getProfile = async (deliveryPartnerId: string) => {
+  const profile = await findDeliveryProfileRecord(deliveryPartnerId);
+
+  if (!profile) {
+    return null;
+  }
+
+  return {
+    id: profile.id,
+    name: profile.name,
+    email: profile.email,
+    phone: profile.phone,
+    vehicleType: profile.vehicle_type,
+    vehicleNumber: profile.vehicle_number,
+    availabilityStatus: profile.availability_status,
+  };
+};
+
+const updateProfile = async (
+  deliveryPartnerId: string,
+  profile: DeliveryProfileUpdate
+) => {
+  const updatedProfile = await updateDeliveryProfileRecord(
+    deliveryPartnerId,
+    profile
+  );
+
+  if (!updatedProfile) {
+    return null;
+  }
+
+  return {
+    id: updatedProfile.id,
+    name: updatedProfile.name,
+    email: updatedProfile.email,
+    phone: updatedProfile.phone,
+    vehicleType: updatedProfile.vehicle_type,
+    vehicleNumber: updatedProfile.vehicle_number,
+    availabilityStatus: updatedProfile.availability_status,
+  };
+};
+
+const updateAvailability = async (
+  deliveryPartnerId: string,
+  availability: "online" | "offline"
+) => {
+  return updateDeliveryAvailabilityRecord(deliveryPartnerId, availability);
+};
+
+const acceptOrder = async (deliveryPartnerId: string, orderId: string) => {
+  const result = await acceptAvailableOrderRecord(deliveryPartnerId, orderId);
+
+  switch (result.kind) {
+    case "accepted":
+      return result;
+    case "profile-not-found":
+      return null;
+    case "offline":
+      throw new DeliveryServiceError("Go online before accepting an order");
+    case "active-delivery":
+      throw new DeliveryServiceError(
+        "Complete your current delivery before accepting another order"
+      );
+    case "unavailable":
+      throw new DeliveryServiceError("This order is no longer available");
+  }
+};
+
+export default {
+  getDashboard,
+  getAvailableOrders,
+  getProfile,
+  updateProfile,
+  updateAvailability,
+  acceptOrder,
+};

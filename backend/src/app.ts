@@ -4,6 +4,7 @@ import cors from "cors";
 import authRoutes from "./modules/auth/auth.routes";
 import addressRoutes from "./modules/addresses/address.routes";
 import adminRoutes from "./modules/admin/admin.routes";
+import deliveryRoutes from "./modules/delivery/delivery.routes";
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use("/api/addresses", addressRoutes);
 //adminroutes
 
 app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/delivery", deliveryRoutes);
 //admin user routes
 
 
