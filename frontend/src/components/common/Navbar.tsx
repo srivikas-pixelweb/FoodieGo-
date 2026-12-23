@@ -23,7 +23,7 @@ export default function Navbar() {
 
   // Check authentication after client component mounts
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = sessionStorage.getItem("token");
 
     setIsAuthenticated(Boolean(token));
     setIsMounted(true);
@@ -34,8 +34,8 @@ export default function Navbar() {
   const isOrdersActive = pathname.startsWith("/orders");
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
 
     setIsAuthenticated(false);
     setMobileMenuOpen(false);

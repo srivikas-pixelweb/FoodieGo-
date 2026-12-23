@@ -27,8 +27,8 @@ export default function LoginPage() {
         password,
       });
 
-      localStorage.setItem("token", result.token);
-      localStorage.setItem("user", JSON.stringify(result.user));
+      sessionStorage.setItem("token", result.token);
+      sessionStorage.setItem("user", JSON.stringify(result.user));
 
       router.push(getDashboardPath(result.user.role));
     } catch (err: unknown) {

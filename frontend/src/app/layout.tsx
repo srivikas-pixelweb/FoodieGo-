@@ -1,4 +1,5 @@
 import "./globals.css";
+import AuthSessionCleanup from "@/components/common/AuthSessionCleanup";
 
 export default function RootLayout({
   children,
@@ -8,6 +9,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <AuthSessionCleanup />
         {children}
       </body>
     </html>

@@ -84,8 +84,8 @@ export default function ProfilePage() {
   const [addressFormError, setAddressFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    const token = localStorage.getItem("token");
+    const storedUser = sessionStorage.getItem("user");
+    const token = sessionStorage.getItem("token");
 
     if (storedUser) {
       try {
@@ -173,7 +173,7 @@ export default function ProfilePage() {
     setSaveMessage(null);
 
     try {
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem("token");
 
       if (!token) {
         setProfileError("Your session has expired. Please sign in again.");
@@ -185,7 +185,7 @@ export default function ProfilePage() {
         formData,
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      localStorage.setItem("user", JSON.stringify(response.data.data));
+      sessionStorage.setItem("user", JSON.stringify(response.data.data));
       setProfile(response.data.data);
       setFormData({
         name: response.data.data.name,
@@ -235,7 +235,7 @@ export default function ProfilePage() {
     setAddressFormError(null);
 
     try {
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem("token");
 
       if (!token) {
         setAddressFormError("Your session has expired. Please sign in again.");
@@ -276,8 +276,8 @@ export default function ProfilePage() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
     window.location.assign("/login");
   };
 
