@@ -46,8 +46,215 @@ const getAdminStats = async (
   }
 };
 
+// ===============================
+// RESTAURANTS
+// ===============================
+
+const getAllRestaurants = async (
+    req: Request,
+    res: Response
+): Promise<void> => {
+    try {
+        const restaurants = await adminService.getAllRestaurants();
+
+        res.status(200).json({
+            success: true,
+            count: restaurants.length,
+            data: restaurants
+        });
+    } catch (error) {
+        console.error("Get Restaurants Error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to fetch restaurants"
+        });
+    }
+};
+
+const updateRestaurantStatus = async (
+    req: Request,
+    res: Response
+): Promise<void> => {
+    try {
+        const id = req.params.id;
+        const { status } = req.body;
+
+        if (typeof id !== "string" || !id.trim()) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid restaurant ID"
+            });
+            return;
+        }
+
+        const allowedStatuses = [
+            "pending",
+            "approved",
+            "rejected",
+            "suspended"
+        ];
+
+        if (!allowedStatuses.includes(status)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid restaurant status"
+            });
+            return;
+        }
+
+        const restaurant = await adminService.updateRestaurantStatus(
+            id,
+            status
+        );
+
+        if (!restaurant) {
+            res.status(404).json({
+                success: false,
+                message: "Restaurant not found"
+            });
+            return;
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Restaurant status updated successfully",
+            data: restaurant
+        });
+    } catch (error) {
+        console.error("Update Restaurant Status Error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to update restaurant status"
+        });
+    }
+};
+
+// ===============================
+// RESTAURANT MANAGERS
+// ===============================
+
+const getAllRestaurantManagers = async (
+    req: Request,
+    res: Response
+): Promise<void> => {
+    try {
+        const managers =
+            await adminService.getAllRestaurantManagers();
+
+        res.status(200).json({
+            success: true,
+            count: managers.length,
+            data: managers
+        });
+    } catch (error) {
+        console.error("Get Restaurant Managers Error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to fetch restaurant managers"
+        });
+    }
+};
+
+// ===============================
+// DELIVERY PARTNERS
+// ===============================
+
+const getAllDeliveryPartners = async (
+    req: Request,
+    res: Response
+): Promise<void> => {
+    try {
+        const partners =
+            await adminService.getAllDeliveryPartners();
+
+        res.status(200).json({
+            success: true,
+            count: partners.length,
+            data: partners
+        });
+    } catch (error) {
+        console.error("Get Delivery Partners Error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to fetch delivery partners"
+        });
+    }
+};
+
+const updateDeliveryPartnerAvailability = async (
+    req: Request,
+    res: Response
+): Promise<void> => {
+    try {
+        const id = req.params.id;
+
+        if (typeof id !== "string") {
+            res.status(400).json({
+                success: false,
+                message: "Invalid delivery partner id"
+            });
+            return;
+        }
+
+        const { availability } = req.body;
+
+        const allowedStatuses = [
+            "online",
+            "offline",
+            "busy"
+        ];
+
+        if (!allowedStatuses.includes(availability)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid availability status"
+            });
+            return;
+        }
+
+        const partner =
+            await adminService.updateDeliveryPartnerAvailability(
+                id,
+                availability
+            );
+
+        if (!partner) {
+            res.status(404).json({
+                success: false,
+                message: "Delivery partner not found"
+            });
+            return;
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Delivery partner availability updated successfully",
+            data: partner
+        });
+    } catch (error) {
+        console.error("Update Delivery Partner Error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to update delivery partner availability"
+        });
+    }
+};
+
+
 
 export default {
     getAdminStats,
-    getAllUsers
+    getAllUsers,
+    getAllRestaurants,
+    updateRestaurantStatus,
+    getAllRestaurantManagers,
+    getAllDeliveryPartners,
+    updateDeliveryPartnerAvailability
 };
+
+

@@ -2,7 +2,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 
 type MenuItem = {
   name: string;
@@ -12,7 +13,7 @@ type MenuItem = {
 
 const menuItems: MenuItem[] = [
   { name: "Dashboard", href: "/admin/dashboard", icon: "▦" },
-  { name: "Users", href: "/admin/users", icon: "♟" },
+  { name: "Customers", href: "/admin/users", icon: "♟" },
   { name: "Restaurant Managers", href: "/admin/managers", icon: "♙" },
   { name: "Restaurants", href: "/admin/restaurants", icon: "▣" },
   { name: "Delivery Partners", href: "/admin/delivery-partners", icon: "♧" },
@@ -22,6 +23,13 @@ const menuItems: MenuItem[] = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    router.replace("/");
+  };
 
   return (
     <aside className="flex min-h-screen w-60 flex-col border-r border-gray-100 bg-white px-3 py-4">
@@ -69,6 +77,15 @@ export default function AdminSidebar() {
         })}
 
       </nav>
+
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-orange-50 hover:text-orange-700"
+      >
+        <LogOut size={18} aria-hidden="true" />
+        <span>Log out</span>
+      </button>
     </aside>
   );
 }
