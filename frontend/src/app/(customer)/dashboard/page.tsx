@@ -1,11 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import ExploreAndPopular from "../components/ExploreAndPopular";
 import RecommendedForYou from "../components/RecommendedForYou";
+import LoginPrompt from "@/components/common/LoginPrompt";
 
 export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+
+  useEffect(() => {
+    if (!localStorage.getItem("token")) {
+      setShowLoginPrompt(true);
+    }
+  }, []);
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -104,6 +112,9 @@ export default function Dashboard() {
           </div>
         </section>
 
+        {showLoginPrompt && (
+          <LoginPrompt message="Please log in first to add food to your cart." />
+        )}
         <ExploreAndPopular />
         <RecommendedForYou />
       </div>

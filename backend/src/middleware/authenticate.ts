@@ -5,6 +5,7 @@ declare global {
   namespace Express {
     interface Request {
       userId?: string;
+      userRole?: string;
     }
   }
 }
@@ -46,6 +47,9 @@ export const authenticate = (
     }
 
     req.userId = payload.sub;
+    if (typeof payload.role === "string") {
+      req.userRole = payload.role;
+    }
     return next();
   } catch {
     return res.status(401).json({
@@ -53,4 +57,19 @@ export const authenticate = (
       message: "Invalid or expired authentication token",
     });
   }
+};
+
+export const requireAdmin = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  if (req.userRole !== "admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Administrator access required",
+    });
+  }
+
+  return next();
 };

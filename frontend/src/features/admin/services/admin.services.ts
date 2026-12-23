@@ -37,6 +37,20 @@ type AdminUsersResponse = {
   data: AdminUser[];
 };
 
+const getAdminAuthConfig = () => {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    throw new Error("Administrator sign-in is required.");
+  }
+
+  return {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  };
+};
+
 // Get Dashboard Stats
 export const getAdminStats = async (): Promise<AdminStats> => {
   if (!API_URL) {
@@ -44,7 +58,8 @@ export const getAdminStats = async (): Promise<AdminStats> => {
   }
 
   const response = await axios.get<AdminStatsResponse>(
-    `${API_URL}/v1/admin/stats`
+    `${API_URL}/v1/admin/stats`,
+    getAdminAuthConfig()
   );
 
   return response.data.data;
@@ -57,7 +72,8 @@ export const getAllUsers = async (): Promise<AdminUser[]> => {
   }
 
   const response = await axios.get<AdminUsersResponse>(
-    `${API_URL}/v1/admin/users`
+    `${API_URL}/v1/admin/users`,
+    getAdminAuthConfig()
   );
 
   return response.data.data;

@@ -1,20 +1,9 @@
 "use client";
-import React from "react";
 import Link from "next/link";
+
 interface Category {
   name: string;
   spots: string;
-  image: string;
-}
-
-interface Restaurant {
-  name: string;
-  cuisine: string;
-  rating: string;
-  time: string;
-  delivery: string;
-  badge: string | null;
-  badgeColor: string;
   image: string;
 }
 
@@ -48,42 +37,6 @@ const categories: Category[] = [
     spots: "19 spots",
     image:
       "https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=300&q=80",
-  },
-];
-
-const popularRestaurants: Restaurant[] = [
-  {
-    name: "Saffron Ember Kitchen",
-    cuisine: "Indian · Tandoor · Curry",
-    rating: "4.8",
-    time: "20-30 min",
-    delivery: "$1.99 delivery",
-    badge: "20% OFF",
-    badgeColor: "bg-orange-500 text-white",
-    image:
-      "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    name: "Forno Napoli Woodfire",
-    cuisine: "Pizza · Neapolitan · Pasta",
-    rating: "4.9",
-    time: "15-25 min",
-    delivery: "Free delivery",
-    badge: "Top Rated",
-    badgeColor: "bg-white text-gray-900",
-    image:
-      "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    name: "Umami Noodle House",
-    cuisine: "Chinese · Dim Sum · Ramen",
-    rating: "4.7",
-    time: "25-35 min",
-    delivery: "$2.49 delivery",
-    badge: null,
-    badgeColor: "",
-    image:
-      "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80",
   },
 ];
 
@@ -142,74 +95,11 @@ export default function ExploreAndPopular() {
             </p>
           </div>
           <Link
-          href="/restaurants"
-            type="button"
+            href="/restaurants"
             className="text-sm font-semibold text-orange-600 hover:text-orange-700"
           >
             See all restaurants →
           </Link>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {popularRestaurants.map((restaurant) => (
-            <div
-              key={restaurant.name}
-              className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
-            >
-              <div className="relative h-48 w-full">
-                <img
-                  src={restaurant.image}
-                  alt={restaurant.name}
-                  className="w-full h-full object-cover"
-                />
-                {restaurant.badge && (
-                  <span
-                    className={`absolute top-3 left-3 text-xs font-bold px-2.5 py-1 rounded-full shadow-sm ${restaurant.badgeColor}`}
-                  >
-                    {restaurant.badge}
-                  </span>
-                )}
-              </div>
-
-              <div className="p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-bold text-gray-900 text-base">
-                      {restaurant.name}
-                    </h3>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {restaurant.cuisine}
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 bg-green-50 text-green-700 text-xs font-bold px-2 py-1 rounded-md shrink-0">
-                    ★ {restaurant.rating}
-                  </span>
-                </div>
-
-                <div className="border-t border-gray-100 mt-4 pt-3 flex items-center justify-between text-xs text-gray-500">
-                  <span className="flex items-center gap-1">
-                    <svg
-                      className="w-3.5 h-3.5 text-gray-400"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    {restaurant.time}
-                  </span>
-                  <span className="font-medium text-gray-700">
-                    {restaurant.delivery}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
         </div>
       </section>
     </div>

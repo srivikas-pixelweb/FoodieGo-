@@ -1,4 +1,5 @@
 import "./globals.css";
+import BackLogoutPrompt from "@/components/common/BackLogoutPrompt";
 
 export default function RootLayout({
   children,
@@ -8,6 +9,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <BackLogoutPrompt />
         {children}
       </body>
     </html>

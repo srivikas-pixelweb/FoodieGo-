@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   SlidersHorizontal,
 } from "lucide-react";
+import LoginPrompt from "@/components/common/LoginPrompt";
 
 interface Restaurant {
   id: number;
@@ -44,9 +45,12 @@ export default function RestaurantsPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("recommended");
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   // Fetch restaurants from API
   useEffect(() => {
+    setIsAuthenticated(Boolean(localStorage.getItem("token")));
+
     const fetchRestaurants = async () => {
       try {
         // const response = await axios.get<Restaurant[]>(
@@ -122,6 +126,11 @@ export default function RestaurantsPage() {
               Discover your favourite restaurants and order
               delicious food delivered to your doorstep.
             </p>
+            {isAuthenticated === false && (
+              <div className="mt-5">
+                <LoginPrompt message="Please log in first to place an order." />
+              </div>
+            )}
           </div>
 
           {/* Search and Sort */}

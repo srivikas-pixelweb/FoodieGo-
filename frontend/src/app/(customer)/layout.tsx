@@ -1,5 +1,6 @@
 import Footer from "@/components/common/Footer";
 import Navbar from "@/components/common/Navbar";
+import CustomerRoleGuard from "@/components/common/CustomerRoleGuard";
 
 export default function CustomerLayout({
   children,
@@ -7,13 +8,15 @@ export default function CustomerLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
-      <Navbar />
+    <CustomerRoleGuard>
+      <>
+        <Navbar />
 
-      <main>
-        {children}
-      </main>
-      <Footer/>
-    </>
+        <main>
+          {children}
+        </main>
+        <Footer />
+      </>
+    </CustomerRoleGuard>
   );
 }

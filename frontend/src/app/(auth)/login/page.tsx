@@ -38,7 +38,7 @@ export default function LoginPage() {
         restaurant_owner: "/owner",
         delivery: "/delivery/dashboard",
         delivery_partner: "/delivery/dashboard",
-        admin: "/admin",
+        admin: "/admin/dashboard",
       };
 
       router.push(redirectByRole[role] ?? "/dashboard");

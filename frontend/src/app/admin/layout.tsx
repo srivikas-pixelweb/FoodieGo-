@@ -1,5 +1,6 @@
 
 import AdminSidebar from "@/features/admin/components/AdminSidebar";
+import AdminAuthGuard from "@/features/admin/components/AdminAuthGuard";
 
 export default function AdminLayout({
   children,
@@ -7,12 +8,12 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <AdminSidebar/>
+    <AdminAuthGuard>
+      <div className="flex min-h-screen bg-gray-50">
+        <AdminSidebar />
 
-      <main className="flex-1 p-6">
-        {children}
-      </main>
-    </div>
+        <main className="flex-1 p-6">{children}</main>
+      </div>
+    </AdminAuthGuard>
   );
 }
