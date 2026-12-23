@@ -48,7 +48,7 @@ export const getDashboardPath = (role: string) => {
     restaurant_owner: "/owner",
     delivery: "/delivery/dashboard",
     delivery_partner: "/delivery/dashboard",
-    admin: "/dashboard",
+    admin: "/admin/dashboard",
   };
 
   return redirectByRole[role.trim().toLowerCase()] ?? "/dashboard";
