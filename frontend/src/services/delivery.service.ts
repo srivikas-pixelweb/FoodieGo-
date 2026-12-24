@@ -1,0 +1,122 @@
+import api from "@/lib/api";
+
+export interface DeliveryDashboard {
+  completedDeliveries: number;
+  availabilityStatus: "online" | "offline" | "busy";
+  recentTrips: {
+    orderId: string;
+    restaurant: string;
+    status: "delivered";
+  }[];
+}
+
+export interface DeliveryProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  vehicleType: string | null;
+  vehicleNumber: string | null;
+  availabilityStatus: "online" | "offline" | "busy";
+}
+
+export interface AvailableDeliveryOrder {
+  orderId: string;
+  restaurantName: string;
+  restaurantAddress: string;
+  customerName: string;
+  deliveryAddress: string;
+  deliveryCity: string;
+  deliveryPincode: string;
+  items: { name: string; quantity: number }[];
+  createdAt: string;
+}
+
+export const getDeliveryDashboard = async (
+  token: string
+): Promise<DeliveryDashboard> => {
+  const response = await api.get<{
+    success: boolean;
+    data: DeliveryDashboard;
+  }>("/v1/delivery/dashboard", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  return response.data.data;
+};
+
+export const getAvailableOrders = async (
+  token: string
+): Promise<{
+  availabilityStatus: DeliveryProfile["availabilityStatus"];
+  availableOrders: AvailableDeliveryOrder[];
+}> => {
+  const response = await api.get<{
+    success: boolean;
+    data: {
+      availabilityStatus: DeliveryProfile["availabilityStatus"];
+      availableOrders: AvailableDeliveryOrder[];
+    };
+  }>("/v1/delivery/available-orders", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  return response.data.data;
+};
+
+export const acceptDeliveryOrder = async (
+  token: string,
+  orderId: string
+): Promise<void> => {
+  await api.post(
+    `/v1/delivery/available-orders/${encodeURIComponent(orderId)}/accept`,
+    {},
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+};
+
+export const getDeliveryProfile = async (
+  token: string
+): Promise<DeliveryProfile> => {
+  const response = await api.get<{
+    success: boolean;
+    data: DeliveryProfile;
+  }>("/v1/delivery/profile", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  return response.data.data;
+};
+
+export const updateDeliveryProfile = async (
+  token: string,
+  profile: Pick<
+    DeliveryProfile,
+    "name" | "email" | "phone" | "vehicleType" | "vehicleNumber"
+  >
+): Promise<DeliveryProfile> => {
+  const response = await api.put<{
+    success: boolean;
+    data: DeliveryProfile;
+  }>("/v1/delivery/profile", profile, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  return response.data.data;
+};
+
+export const updateDeliveryAvailability = async (
+  token: string,
+  availability: "online" | "offline"
+): Promise<DeliveryProfile["availabilityStatus"]> => {
+  const response = await api.patch<{
+    success: boolean;
+    data: { availabilityStatus: DeliveryProfile["availabilityStatus"] };
+  }>(
+    "/v1/delivery/profile/availability",
+    { availability },
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+
+  return response.data.data.availabilityStatus;
+};

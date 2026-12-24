@@ -1,25 +1,83 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ExploreAndPopular from "../components/ExploreAndPopular";
 import RecommendedForYou from "../components/RecommendedForYou";
 import LoginPrompt from "@/components/common/LoginPrompt";
+import {
+  getApprovedRestaurants,
+  getPublicCategories,
+  getPublicFoods,
+  type PublicCategory,
+  type PublicFood,
+  type PublicRestaurant,
+} from "@/features/restaurant/services/manager.service";
 
 export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+  const [categories, setCategories] = useState<PublicCategory[]>([]);
+  const [foods, setFoods] = useState<PublicFood[]>([]);
+  const [restaurants, setRestaurants] = useState<PublicRestaurant[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [foodsLoading, setFoodsLoading] = useState(true);
+  const [categoryError, setCategoryError] = useState("");
+  const [foodError, setFoodError] = useState("");
+  const [restaurantError, setRestaurantError] = useState("");
 
   useEffect(() => {
     if (!localStorage.getItem("token")) {
       setShowLoginPrompt(true);
     }
+
+    let active = true;
+    getPublicCategories()
+      .then((data) => {
+        if (active) setCategories(data);
+      })
+      .catch(() => {
+        if (active) setCategoryError("Could not load food categories.");
+      })
+      .finally(() => {
+        if (active) setCategoriesLoading(false);
+      });
+    getPublicFoods()
+      .then((data) => {
+        if (active) setFoods(data);
+      })
+      .catch(() => {
+        if (active) setFoodError("Could not load available food. Please try again later.");
+      })
+      .finally(() => {
+        if (active) setFoodsLoading(false);
+      });
+    getApprovedRestaurants()
+      .then((data) => {
+        if (active) setRestaurants(data);
+      })
+      .catch(() => {
+        if (active) setRestaurantError("Could not load restaurant listings. Please try again later.");
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    // Hook up your search/filter logic here
-    console.log("Searching for:", searchQuery);
-  };
+  const filteredFoods = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return foods.filter((food) => {
+      const matchesCategory =
+        selectedCategoryId === null || food.category_id === selectedCategoryId;
+      const matchesSearch =
+        !query ||
+        `${food.name} ${food.category_name ?? ""} ${food.restaurant_name}`
+          .toLowerCase()
+          .includes(query);
+      return matchesCategory && matchesSearch;
+    });
+  }, [foods, searchQuery, selectedCategoryId]);
 
   return (
     <main className="min-h-screen bg-gray-50 py-10 px-4 sm:px-6 lg:px-8">
@@ -41,7 +99,7 @@ export default function Dashboard() {
             </p>
 
             <form
-              onSubmit={handleSearch}
+              onSubmit={(event) => event.preventDefault()}
               className="flex items-center bg-white border border-gray-200 rounded-2xl p-1.5 shadow-sm focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-100 transition"
             >
               <span className="pl-3.5 pr-2 text-gray-400" aria-hidden="true">
@@ -63,21 +121,21 @@ export default function Dashboard() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search restaurants, pizza, biryani, burgers..."
+                placeholder="Search dishes, categories, or restaurants..."
                 className="w-full bg-transparent text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none py-2"
               />
               <button
                 type="submit"
                 className="bg-orange-700 hover:bg-orange-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shrink-0 transition-colors cursor-pointer"
               >
-                Find Food
+                Search
               </button>
             </form>
 
             <div className="flex flex-wrap items-center gap-6 text-xs text-gray-600 pt-1">
               <span className="inline-flex items-center gap-1.5">
                 <span className="text-orange-600 font-bold">✓</span>
-                250+ curated restaurants
+                {restaurants.length} approved restaurants
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="text-orange-600">🚚</span>
@@ -91,21 +149,21 @@ export default function Dashboard() {
             <div className="relative h-72 sm:h-80 w-full rounded-3xl overflow-hidden shadow-sm border border-gray-100">
               <img
                 src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80"
-                alt="Weekend Feast Combo spread with pizza, burger, curry, and salad"
+                alt="A selection of dishes from local restaurants"
                 className="w-full h-full object-cover"
               />
 
               <div className="absolute inset-x-4 bottom-4 bg-white/95 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-md flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-bold text-gray-900">
-                    Weekend Feast Combo
+                    Explore local menus
                   </p>
                   <p className="text-xs text-gray-500">
-                    Free delivery on orders $35+
+                    Dishes listed by approved FoodieGo restaurants
                   </p>
                 </div>
                 <span className="bg-orange-600 text-white text-xs font-bold px-3 py-1.5 rounded-full shrink-0">
-                  25% OFF
+                  {foods.length} dishes
                 </span>
               </div>
             </div>
@@ -115,8 +173,20 @@ export default function Dashboard() {
         {showLoginPrompt && (
           <LoginPrompt message="Please log in first to add food to your cart." />
         )}
-        <ExploreAndPopular />
-        <RecommendedForYou />
+        <ExploreAndPopular
+          categories={categories}
+          selectedCategoryId={selectedCategoryId}
+          onSelectCategory={setSelectedCategoryId}
+          restaurants={restaurants}
+          loading={categoriesLoading}
+          error={categoryError}
+          restaurantError={restaurantError}
+        />
+        <RecommendedForYou
+          foods={filteredFoods}
+          loading={foodsLoading}
+          error={foodError}
+        />
       </div>
     </main>
   );

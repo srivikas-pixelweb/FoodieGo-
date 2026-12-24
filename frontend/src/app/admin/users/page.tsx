@@ -25,7 +25,9 @@ export default function UsersPage() {
       setError("");
 
       const data = await getAllUsers();
-      setUsers(data);
+      setUsers(
+        data.filter((user) => user.role.trim().toLowerCase() === "customer")
+      );
     } catch (error) {
       console.error("Failed to fetch users:", error);
       setError("Unable to load users. Please try again.");
@@ -78,13 +80,15 @@ export default function UsersPage() {
       "Registration Date"
     ];
 
-    const rows = filteredUsers.map((user) => [
-      user.name,
-      user.email,
-      user.phone,
-      formatDate(user.registrationDate),
-      user.status,
-    ]);
+    const rows = filteredUsers
+      .filter((user) => user.role.trim().toLowerCase() === "customer")
+      .map((user) => [
+        user.name,
+        user.email,
+        user.phone,
+        formatDate(user.registrationDate),
+        user.status,
+      ]);
 
     const csv = [headers, ...rows]
       .map((row) =>

@@ -1,0 +1,243 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { isAxiosError } from "axios";
+import {
+  acceptDeliveryOrder,
+  getAvailableOrders,
+  type AvailableDeliveryOrder,
+  type DeliveryProfile,
+} from "@/services/delivery.service";
+
+export default function AvailableOrdersPage() {
+  const router = useRouter();
+  const [orders, setOrders] = useState<AvailableDeliveryOrder[]>([]);
+  const [availabilityStatus, setAvailabilityStatus] =
+    useState<DeliveryProfile["availabilityStatus"] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [acceptingOrderId, setAcceptingOrderId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    const loadOrders = async () => {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        router.replace("/login");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const result = await getAvailableOrders(token);
+        if (isCurrent) {
+          setOrders(result.availableOrders);
+          setAvailabilityStatus(result.availabilityStatus);
+        }
+      } catch (requestError: unknown) {
+        if (
+          isAxiosError(requestError) &&
+          requestError.response?.status === 401
+        ) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          router.replace("/login");
+          return;
+        }
+
+        if (isCurrent) {
+          setError(
+            isAxiosError<{ message?: string }>(requestError)
+              ? requestError.response?.data?.message ||
+                  "Could not load available orders."
+              : "Could not load available orders."
+          );
+        }
+      } finally {
+        if (isCurrent) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadOrders();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [router]);
+
+  const handleAcceptOrder = async (order: AvailableDeliveryOrder) => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      router.replace("/login");
+      return;
+    }
+
+    setAcceptingOrderId(order.orderId);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      await acceptDeliveryOrder(token, order.orderId);
+      setOrders([]);
+      setSuccess(`Order ${order.orderId} accepted.`);
+    } catch (requestError: unknown) {
+      if (
+        isAxiosError(requestError) &&
+        requestError.response?.status === 401
+      ) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        router.replace("/login");
+        return;
+      }
+
+      setError(
+        isAxiosError<{ message?: string }>(requestError)
+          ? requestError.response?.data?.message ||
+              "Could not accept this order. Refresh and try again."
+          : "Could not accept this order. Refresh and try again."
+      );
+    } finally {
+      setAcceptingOrderId(null);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl">
+      <header className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-900">Available Orders</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Review ready orders and accept one delivery at a time.
+        </p>
+      </header>
+
+      {availabilityStatus && availabilityStatus !== "online" && (
+        <div className="mb-5 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            You are {availabilityStatus}. Set your availability to online to
+            receive orders.
+          </p>
+          <Link
+            href="/delivery/profile"
+            className="w-fit rounded-lg bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900"
+          >
+            Manage availability
+          </Link>
+        </div>
+      )}
+
+      {error && (
+        <p
+          role="alert"
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
+          {error}
+        </p>
+      )}
+
+      {success && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800"
+        >
+          {success}
+        </p>
+      )}
+
+      {loading ? (
+        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+          Loading available orders…
+        </div>
+      ) : error && !availabilityStatus ? null : availabilityStatus !== "online" ? (
+        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+          Go online to see orders ready for pickup.
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
+          <h2 className="font-semibold text-gray-900">No orders available</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            New ready orders will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {orders.map((order) => (
+            <article
+              key={order.orderId}
+              className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+                    Ready for pickup
+                  </p>
+                  <h2 className="mt-1 break-all text-sm font-bold text-gray-900">
+                    Order {order.orderId}
+                  </h2>
+                </div>
+                <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">
+                  Ready
+                </span>
+              </div>
+
+              <dl className="mt-4 space-y-4 text-sm">
+                <div>
+                  <dt className="text-xs font-medium text-gray-500">
+                    Restaurant pickup
+                  </dt>
+                  <dd className="mt-1 font-semibold text-gray-900">
+                    {order.restaurantName}
+                  </dd>
+                  <dd className="text-gray-600">{order.restaurantAddress}</dd>
+                </div>
+
+                <div>
+                  <dt className="text-xs font-medium text-gray-500">
+                    Customer drop-off
+                  </dt>
+                  <dd className="mt-1 font-semibold text-gray-900">
+                    {order.customerName}
+                  </dd>
+                  <dd className="text-gray-600">
+                    {order.deliveryAddress}, {order.deliveryCity}{" "}
+                    {order.deliveryPincode}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt className="text-xs font-medium text-gray-500">Items</dt>
+                  <dd className="mt-1 text-gray-700">
+                    {order.items.length
+                      ? order.items
+                          .map((item) => `${item.quantity} × ${item.name}`)
+                          .join(", ")
+                      : "Order details unavailable"}
+                  </dd>
+                </div>
+              </dl>
+
+              <button
+                type="button"
+                onClick={() => void handleAcceptOrder(order)}
+                disabled={acceptingOrderId !== null}
+                className="mt-5 w-full rounded-lg bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {acceptingOrderId === order.orderId
+                  ? "Accepting…"
+                  : "Accept delivery"}
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
