@@ -1,57 +1,17 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
-
-type RestaurantStatus = "pending" | "approved" | "rejected" | "suspended";
-
-type RestaurantManager = {
-  id: string;
-  name: string;
-  email: string;
-  restaurantName: string;
-  restaurantStatus: RestaurantStatus;
-};
+import { useEffect, useMemo, useState } from "react";
+import { isAxiosError } from "axios";
+import { useRouter } from "next/navigation";
+import {
+  getAllRestaurantManagers,
+  updateAdminRestaurantStatus,
+  type AdminRestaurantManager,
+  type RestaurantStatus,
+} from "@/features/admin/services/admin.services";
 
 type FilterType = "All" | RestaurantStatus;
-
-const initialManagers: RestaurantManager[] = [
-  {
-    id: "1",
-    name: "Arjun Mehta",
-    email: "arjun@bangkokwok.com",
-    restaurantName: "Bangkok Wok",
-    restaurantStatus: "pending",
-  },
-  {
-    id: "2",
-    name: "Claire Dubois",
-    email: "claire@velvetcrumb.com",
-    restaurantName: "Velvet Crumb",
-    restaurantStatus: "pending",
-  },
-  {
-    id: "3",
-    name: "Vikram Rao",
-    email: "vikram@saffronember.com",
-    restaurantName: "Saffron Ember Kitchen",
-    restaurantStatus: "approved",
-  },
-  {
-    id: "4",
-    name: "Marco Rossi",
-    email: "marco@napoliwoodfire.com",
-    restaurantName: "Napoli Woodfire",
-    restaurantStatus: "approved",
-  },
-  {
-    id: "5",
-    name: "Derek Vance",
-    email: "derek@quickbites.io",
-    restaurantName: "QuickBites Express",
-    restaurantStatus: "rejected",
-  },
-];
 
 const statusStyles: Record<RestaurantStatus, string> = {
   pending: "bg-yellow-100 text-yellow-800",
@@ -64,11 +24,61 @@ const formatStatus = (status: RestaurantStatus) =>
   status.charAt(0).toUpperCase() + status.slice(1);
 
 export default function RestaurantManagersPage() {
-  const [managers, setManagers] = useState(initialManagers);
+  const router = useRouter();
+  const [managers, setManagers] = useState<AdminRestaurantManager[]>([]);
   const [filter, setFilter] = useState<FilterType>("All");
   const [search, setSearch] = useState("");
   const [selectedManager, setSelectedManager] =
-    useState<RestaurantManager | null>(null);
+    useState<AdminRestaurantManager | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [updatingRestaurantId, setUpdatingRestaurantId] = useState<
+    string | null
+  >(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadManagers = async () => {
+      try {
+        const result = await getAllRestaurantManagers();
+        if (active) {
+          setManagers(result);
+        }
+      } catch (requestError: unknown) {
+        if (
+          isAxiosError(requestError) &&
+          requestError.response?.status === 401
+        ) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          router.replace("/login");
+          return;
+        }
+
+        if (active) {
+          setError(
+            isAxiosError<{ message?: string }>(requestError)
+              ? requestError.response?.data?.message ||
+                  "Could not load restaurant managers."
+              : requestError instanceof Error
+                ? requestError.message
+                : "Could not load restaurant managers."
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadManagers();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   const filters: { label: string; value: FilterType }[] = [
     { label: "All", value: "All" },
@@ -81,43 +91,87 @@ export default function RestaurantManagersPage() {
   const filteredManagers = useMemo(() => {
     return managers.filter((manager) => {
       const matchesFilter =
-        filter === "All" || manager.restaurantStatus === filter;
+        filter === "All" || manager.restaurant.status === filter;
 
       const matchesSearch =
         manager.name.toLowerCase().includes(search.toLowerCase()) ||
         manager.email.toLowerCase().includes(search.toLowerCase()) ||
-        manager.restaurantName.toLowerCase().includes(search.toLowerCase());
+        manager.restaurant.name.toLowerCase().includes(search.toLowerCase());
 
       return matchesFilter && matchesSearch;
     });
   }, [managers, filter, search]);
 
-  const updateRestaurantStatus = (
-    id: string,
+  const updateRestaurantStatus = async (
+    manager: AdminRestaurantManager,
     status: RestaurantStatus
   ) => {
-    setManagers((previous) =>
-      previous.map((manager) =>
-        manager.id === id
-          ? { ...manager, restaurantStatus: status }
-          : manager
-      )
-    );
+    setUpdatingRestaurantId(manager.restaurant.id);
+    setError(null);
+
+    try {
+      const updatedStatus = await updateAdminRestaurantStatus(
+        manager.restaurant.id,
+        status
+      );
+      setManagers((previous) =>
+        previous.map((item) =>
+          item.restaurant.id === manager.restaurant.id
+            ? {
+                ...item,
+                restaurant: { ...item.restaurant, status: updatedStatus },
+              }
+            : item
+        )
+      );
+      setSelectedManager((current) =>
+        current?.restaurant.id === manager.restaurant.id
+          ? {
+              ...current,
+              restaurant: {
+                ...current.restaurant,
+                status: updatedStatus,
+              },
+            }
+          : current
+      );
+    } catch (requestError: unknown) {
+      if (
+        isAxiosError(requestError) &&
+        requestError.response?.status === 401
+      ) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        router.replace("/login");
+        return;
+      }
+
+      setError(
+        isAxiosError<{ message?: string }>(requestError)
+          ? requestError.response?.data?.message ||
+              "Could not update restaurant status."
+          : requestError instanceof Error
+            ? requestError.message
+            : "Could not update restaurant status."
+      );
+    } finally {
+      setUpdatingRestaurantId(null);
+    }
   };
 
   const counts = {
     All: managers.length,
     pending: managers.filter(
-      (manager) => manager.restaurantStatus === "pending"
+      (manager) => manager.restaurant.status === "pending"
     ).length,
     approved: managers.filter(
-      (manager) => manager.restaurantStatus === "approved"
+      (manager) => manager.restaurant.status === "approved"
     ).length,
     rejected: managers.filter(
-      (manager) => manager.restaurantStatus === "rejected"
+      (manager) => manager.restaurant.status === "rejected"
     ).length,
     suspended: managers.filter(
-      (manager) => manager.restaurantStatus === "suspended"
+      (manager) => manager.restaurant.status === "suspended"
     ).length,
   };
 
@@ -166,6 +220,15 @@ export default function RestaurantManagersPage() {
           </div>
         </div>
 
+        {error && (
+          <p
+            role="alert"
+            className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
+            {error}
+          </p>
+        )}
+
         {/* Table */}
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
@@ -192,10 +255,19 @@ export default function RestaurantManagersPage() {
               </thead>
 
               <tbody>
-                {filteredManagers.length > 0 ? (
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-4 py-12 text-center text-sm text-gray-500"
+                    >
+                      Loading restaurant managers…
+                    </td>
+                  </tr>
+                ) : filteredManagers.length > 0 ? (
                   filteredManagers.map((manager) => (
                     <tr
-                      key={manager.id}
+                      key={`${manager.id}-${manager.restaurant.id}`}
                       className="border-b border-gray-200 last:border-0 hover:bg-gray-50"
                     >
                       <td className="whitespace-nowrap px-4 py-4 text-xs font-semibold text-gray-900">
@@ -207,14 +279,14 @@ export default function RestaurantManagersPage() {
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-4 text-xs text-gray-800">
-                        {manager.restaurantName}
+                        {manager.restaurant.name}
                       </td>
 
                       <td className="px-4 py-4">
                         <span
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyles[manager.restaurantStatus]}`}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyles[manager.restaurant.status]}`}
                         >
-                          {formatStatus(manager.restaurantStatus)}
+                          {formatStatus(manager.restaurant.status)}
                         </span>
                       </td>
 
@@ -228,15 +300,18 @@ export default function RestaurantManagersPage() {
                           </button>
 
                           <select
-                            aria-label={`Change restaurant status for ${manager.restaurantName}`}
-                            value={manager.restaurantStatus}
+                            aria-label={`Change restaurant status for ${manager.restaurant.name}`}
+                            value={manager.restaurant.status}
+                            disabled={
+                              updatingRestaurantId === manager.restaurant.id
+                            }
                             onChange={(e) =>
-                              updateRestaurantStatus(
-                                manager.id,
+                              void updateRestaurantStatus(
+                                manager,
                                 e.target.value as RestaurantStatus
                               )
                             }
-                            className="max-w-[115px] cursor-pointer rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700 outline-none focus:border-orange-400"
+                            className="max-w-[115px] cursor-pointer rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700 outline-none focus:border-orange-400 disabled:cursor-wait disabled:opacity-60"
                           >
                             <option value="pending">Pending</option>
                             <option value="approved">Approved</option>
@@ -292,17 +367,26 @@ export default function RestaurantManagersPage() {
                   </p>
                 </div>
                 <div>
+                  <p className="text-xs text-gray-500">Phone</p>
+                  <p className="font-semibold text-gray-900">
+                    {selectedManager.phone}
+                  </p>
+                </div>
+                <div>
                   <p className="text-xs text-gray-500">Restaurant</p>
                   <p className="font-semibold text-gray-900">
-                    {selectedManager.restaurantName}
+                    {selectedManager.restaurant.name}
+                  </p>
+                  <p className="text-gray-600">
+                    {selectedManager.restaurant.address}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Restaurant Status</p>
                   <span
-                    className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[selectedManager.restaurantStatus]}`}
+                    className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[selectedManager.restaurant.status]}`}
                   >
-                    {formatStatus(selectedManager.restaurantStatus)}
+                    {formatStatus(selectedManager.restaurant.status)}
                   </span>
                 </div>
               </div>
