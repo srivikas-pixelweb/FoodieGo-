@@ -11,6 +11,10 @@ import {
   X,
   UtensilsCrossed,
 } from "lucide-react";
+import {
+  CART_UPDATED_EVENT,
+  getCart,
+} from "@/services/cart.service";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -21,12 +25,34 @@ export default function Navbar() {
   const [isCustomer, setIsCustomer] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
 
   // Check authentication after client component mounts
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const storedUser = localStorage.getItem("user");
+    let active = true;
+    const token = sessionStorage.getItem("token");
+    const storedUser = sessionStorage.getItem("user");
     let role: string | undefined;
+
+    const updateCartCount = async () => {
+      if (!token || role?.trim().toLowerCase() !== "customer") {
+        setCartCount(0);
+        return;
+      }
+
+      try {
+        const items = await getCart();
+        if (active) {
+          setCartCount(
+            items.reduce((total, item) => total + item.quantity, 0)
+          );
+        }
+      } catch (error: unknown) {
+        if (active) {
+          console.error("Could not load cart count:", error);
+        }
+      }
+    };
 
     if (storedUser) {
       try {
@@ -39,6 +65,13 @@ export default function Navbar() {
     setIsAuthenticated(Boolean(token));
     setIsCustomer(role?.trim().toLowerCase() === "customer");
     setIsMounted(true);
+    void updateCartCount();
+    window.addEventListener(CART_UPDATED_EVENT, updateCartCount);
+
+    return () => {
+      active = false;
+      window.removeEventListener(CART_UPDATED_EVENT, updateCartCount);
+    };
   }, []);
 
   const isDashboardActive = pathname === "/dashboard";
@@ -127,7 +160,20 @@ export default function Navbar() {
         {/* Right - Actions */}
         <div className="flex items-center gap-3">
 
-         
+          {isMounted && isAuthenticated && isCustomer && (
+            <Link
+              href="/cart"
+              aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F2F0EE] text-[#222222] transition-colors hover:bg-[#EAE6E3]"
+            >
+              <ShoppingBag size={19} aria-hidden="true" />
+              {cartCount > 0 && (
+                <span className="absolute -right-1 -top-1 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-orange-600 px-1 text-[10px] font-bold leading-none text-white">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
+            </Link>
+          )}
 
           {/* Login */}
           {isMounted && !isAuthenticated && (
@@ -238,14 +284,6 @@ export default function Navbar() {
             {/* Mobile Profile */}
             {isMounted && isAuthenticated && isCustomer && (
               <>
-               {/* Cart */}
-          <Link
-            href="/cart"
-            aria-label="Shopping cart"
-            className="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#F2F0EE] text-[#222222] hover:bg-[#EAE6E3] transition-colors"
-          >
-            <ShoppingBag size={20} aria-hidden="true" />
-          </Link>
                 <Link
                   href="/profile"
                   onClick={() => setMobileMenuOpen(false)}

@@ -11,8 +11,8 @@ export default function ManagerLogoutButton({
   const router = useRouter();
 
   const signOut = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
     router.replace("/login");
   };
 

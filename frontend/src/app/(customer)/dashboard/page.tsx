@@ -27,7 +27,7 @@ export default function Dashboard() {
   const [restaurantError, setRestaurantError] = useState("");
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) {
+    if (!sessionStorage.getItem("token")) {
       setShowLoginPrompt(true);
     }
 

@@ -7,7 +7,7 @@ export default function OrdersPage() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   useEffect(() => {
-    setIsAuthenticated(Boolean(localStorage.getItem("token")));
+    setIsAuthenticated(Boolean(sessionStorage.getItem("token")));
   }, []);
 
   return (

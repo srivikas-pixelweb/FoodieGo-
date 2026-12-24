@@ -57,7 +57,7 @@ export interface RestaurantCategory {
 }
 
 const authConfig = () => {
-  const token = localStorage.getItem("token");
+  const token = sessionStorage.getItem("token");
   if (!token) throw new Error("Please sign in to continue.");
   return { headers: { Authorization: `Bearer ${token}` } };
 };
@@ -177,6 +177,9 @@ export interface PublicRestaurant {
   address: string;
   logo_url: string | null;
   cover_image_url: string | null;
+  categories: string[];
+  rating: string | number | null;
+  review_count: number;
 }
 
 export interface PublicCategory {

@@ -18,7 +18,7 @@ export default function DeliveryPage() {
     let isCurrent = true;
 
     const loadDashboard = async () => {
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem("token");
 
       if (!token) {
         router.replace("/login");
@@ -36,8 +36,8 @@ export default function DeliveryPage() {
           isAxiosError(requestError) &&
           requestError.response?.status === 401
         ) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
+          sessionStorage.removeItem("token");
+          sessionStorage.removeItem("user");
           router.replace("/login");
           return;
         }

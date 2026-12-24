@@ -25,7 +25,7 @@ export default function AvailableOrdersPage() {
     let isCurrent = true;
 
     const loadOrders = async () => {
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem("token");
 
       if (!token) {
         router.replace("/login");
@@ -44,8 +44,8 @@ export default function AvailableOrdersPage() {
           isAxiosError(requestError) &&
           requestError.response?.status === 401
         ) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
+          sessionStorage.removeItem("token");
+          sessionStorage.removeItem("user");
           router.replace("/login");
           return;
         }
@@ -73,7 +73,7 @@ export default function AvailableOrdersPage() {
   }, [router]);
 
   const handleAcceptOrder = async (order: AvailableDeliveryOrder) => {
-    const token = localStorage.getItem("token");
+    const token = sessionStorage.getItem("token");
 
     if (!token) {
       router.replace("/login");
@@ -93,8 +93,8 @@ export default function AvailableOrdersPage() {
         isAxiosError(requestError) &&
         requestError.response?.status === 401
       ) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
         router.replace("/login");
         return;
       }

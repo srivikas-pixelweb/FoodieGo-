@@ -22,7 +22,7 @@ export default function CustomerRoleGuard({
     let active = true;
 
     const verifyCustomerAccess = async () => {
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem("token");
 
       if (!token) {
         setStatus("allowed");
@@ -44,8 +44,8 @@ export default function CustomerRoleGuard({
         if (!active) return;
 
         if (isAxiosError(error) && error.response?.status === 401) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
+          sessionStorage.removeItem("token");
+          sessionStorage.removeItem("user");
           setStatus("allowed");
           return;
         }

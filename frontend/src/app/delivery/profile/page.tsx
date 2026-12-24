@@ -40,7 +40,7 @@ export default function DeliveryProfilePage() {
     let isCurrent = true;
 
     const loadProfile = async () => {
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem("token");
 
       if (!token) {
         router.replace("/login");
@@ -65,8 +65,8 @@ export default function DeliveryProfilePage() {
           isAxiosError(requestError) &&
           requestError.response?.status === 401
         ) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
+          sessionStorage.removeItem("token");
+          sessionStorage.removeItem("user");
           router.replace("/login");
           return;
         }
@@ -95,7 +95,7 @@ export default function DeliveryProfilePage() {
 
   const handleSaveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const token = localStorage.getItem("token");
+    const token = sessionStorage.getItem("token");
 
     if (!token) {
       router.replace("/login");
@@ -129,8 +129,8 @@ export default function DeliveryProfilePage() {
         isAxiosError(requestError) &&
         requestError.response?.status === 401
       ) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
         router.replace("/login");
         return;
       }
@@ -149,7 +149,7 @@ export default function DeliveryProfilePage() {
   const handleAvailabilityChange = async () => {
     if (!profile) return;
 
-    const token = localStorage.getItem("token");
+    const token = sessionStorage.getItem("token");
     if (!token) {
       router.replace("/login");
       return;
@@ -176,8 +176,8 @@ export default function DeliveryProfilePage() {
         isAxiosError(requestError) &&
         requestError.response?.status === 401
       ) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
         router.replace("/login");
         return;
       }

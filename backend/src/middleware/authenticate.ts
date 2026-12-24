@@ -106,3 +106,18 @@ export const requireDeliveryPartner = (
 
   return next();
 };
+
+export const requireCustomer = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  if (req.userRole !== "customer") {
+    return res.status(403).json({
+      success: false,
+      message: "Customer access required",
+    });
+  }
+
+  return next();
+};
