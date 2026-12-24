@@ -24,6 +24,18 @@ export type AdminUser = {
   status: "Active" | "Inactive";
 };
 
+export type AdminRestaurant = {
+  id: string;
+  name: string;
+  address: string;
+  status: "pending" | "approved" | "rejected" | "suspended";
+  ownerName: string;
+  ownerEmail: string;
+  createdAt: string;
+  logo_url: string | null;
+  cover_image_url: string | null;
+};
+
 // Dashboard Stats Response
 type AdminStatsResponse = {
   success: boolean;
@@ -35,6 +47,12 @@ type AdminUsersResponse = {
   success: boolean;
   count: number;
   data: AdminUser[];
+};
+
+type AdminRestaurantsResponse = {
+  success: boolean;
+  count: number;
+  data: AdminRestaurant[];
 };
 
 const getAdminAuthConfig = () => {
@@ -77,4 +95,29 @@ export const getAllUsers = async (): Promise<AdminUser[]> => {
   );
 
   return response.data.data;
+};
+
+export const getAllRestaurants = async (): Promise<AdminRestaurant[]> => {
+  if (!API_URL) {
+    throw new Error("NEXT_PUBLIC_API_URL is not configured");
+  }
+  const response = await axios.get<AdminRestaurantsResponse>(
+    `${API_URL}/v1/admin/restaurants`,
+    getAdminAuthConfig()
+  );
+  return response.data.data;
+};
+
+export const updateRestaurantStatus = async (
+  id: string,
+  status: AdminRestaurant["status"]
+) => {
+  if (!API_URL) {
+    throw new Error("NEXT_PUBLIC_API_URL is not configured");
+  }
+  await axios.put(
+    `${API_URL}/v1/admin/restaurants/${id}/status`,
+    { status },
+    getAdminAuthConfig()
+  );
 };

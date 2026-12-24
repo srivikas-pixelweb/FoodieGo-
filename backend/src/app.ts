@@ -4,6 +4,8 @@ import cors from "cors";
 import authRoutes from "./modules/auth/auth.routes";
 import addressRoutes from "./modules/addresses/address.routes";
 import adminRoutes from "./modules/admin/admin.routes";
+import managerRoutes from "./modules/restaurant/manager.routes";
+import publicRestaurantRoutes from "./modules/restaurant/public.routes";
 
 const app = express();
 
@@ -19,6 +21,8 @@ app.get("/", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/addresses", addressRoutes);
+app.use("/api/restaurants", publicRestaurantRoutes);
+app.use("/api/restaurant-manager", managerRoutes);
 
 //adminroutes
 

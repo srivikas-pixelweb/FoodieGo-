@@ -45,6 +45,8 @@ const getAllRestaurants = async () => {
         ownerName: restaurant.owner_name,
         ownerEmail: restaurant.owner_email,
         createdAt: restaurant.created_at,
+        logo_url: restaurant.logo_url,
+        cover_image_url: restaurant.cover_image_url,
     }));
 };
 

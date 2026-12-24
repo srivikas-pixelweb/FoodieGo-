@@ -73,3 +73,21 @@ export const requireAdmin = (
 
   return next();
 };
+
+export const requireRestaurantManager = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  if (
+    req.userRole !== "restaurant_manager" &&
+    req.userRole !== "restaurant_owner"
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: "Restaurant manager access required",
+    });
+  }
+
+  return next();
+};
