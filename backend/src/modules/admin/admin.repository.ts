@@ -239,7 +239,7 @@ const getAllDeliveryPartners = async (): Promise<DeliveryPartnerRow[]> => {
         FROM users u
         INNER JOIN delivery_partner_profiles dp
             ON dp.user_id = u.id
-        WHERE u.role = 'delivery_partner'
+        WHERE u.role IN ('delivery', 'delivery_partner')
         ORDER BY u.created_at DESC
     `;
 

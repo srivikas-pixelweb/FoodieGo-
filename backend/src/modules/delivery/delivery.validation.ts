@@ -10,13 +10,13 @@ const profileSchema = z.object({
     .trim()
     .max(50)
     .nullable()
-    .transform((value) => value || null),
+    .optional(),
   vehicleNumber: z
     .string()
     .trim()
     .max(50)
     .nullable()
-    .transform((value) => value || null),
+    .optional(),
 });
 
 const availabilitySchema = z.object({

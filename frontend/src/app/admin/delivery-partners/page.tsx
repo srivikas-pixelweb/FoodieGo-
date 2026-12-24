@@ -1,69 +1,16 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { isAxiosError } from "axios";
+import {
+  getAllDeliveryPartners,
+  updateDeliveryPartnerAvailability,
+  type AdminDeliveryPartner as DeliveryPartner,
+} from "@/features/admin/services/admin.services";
 
-type AvailabilityStatus = "online" | "offline" | "busy";
-
-type DeliveryPartner = {
-  id: string;
-  name: string;
-  phone: string;
-  email: string;
-  vehicleType: string;
-  vehicleNumber: string;
-  availability: AvailabilityStatus;
-};
-
+type AvailabilityStatus = DeliveryPartner["availability"];
 type FilterType = "All" | AvailabilityStatus;
-
-const initialPartners: DeliveryPartner[] = [
-  {
-    id: "1",
-    name: "Carlos Mendez",
-    phone: "+1 (415) 555-0241",
-    email: "carlos.mendez@foodiego.app",
-    vehicleType: "Bike",
-    vehicleNumber: "TN 01 AB 1234",
-    availability: "online",
-  },
-  {
-    id: "2",
-    name: "Devon Brooks",
-    phone: "+1 (415) 555-0288",
-    email: "devon.brooks@foodiego.app",
-    vehicleType: "Scooter",
-    vehicleNumber: "TN 02 CD 5678",
-    availability: "online",
-  },
-  {
-    id: "3",
-    name: "Tariq Al-Mansoor",
-    phone: "+1 (415) 555-0312",
-    email: "tariq.m@foodiego.app",
-    vehicleType: "Bike",
-    vehicleNumber: "TN 03 EF 9012",
-    availability: "offline",
-  },
-  {
-    id: "4",
-    name: "Hannah Kim",
-    phone: "+1 (415) 555-0349",
-    email: "hannah.kim@foodiego.app",
-    vehicleType: "Car",
-    vehicleNumber: "TN 04 GH 3456",
-    availability: "offline",
-  },
-  {
-    id: "5",
-    name: "Lucas Silva",
-    phone: "+1 (415) 555-0177",
-    email: "lucas.silva@foodiego.app",
-    vehicleType: "Scooter",
-    vehicleNumber: "TN 05 JK 7890",
-    availability: "busy",
-  },
-];
 
 const availabilityStyles: Record<AvailabilityStatus, string> = {
   online: "bg-green-100 text-green-800",
@@ -74,12 +21,61 @@ const availabilityStyles: Record<AvailabilityStatus, string> = {
 const formatStatus = (status: AvailabilityStatus) =>
   status.charAt(0).toUpperCase() + status.slice(1);
 
+const isAvailabilityStatus = (value: string): value is AvailabilityStatus =>
+  value === "online" || value === "offline" || value === "busy";
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (isAxiosError<{ message?: string }>(error)) {
+    return error.response?.data?.message || fallback;
+  }
+
+  return error instanceof Error ? error.message : fallback;
+};
+
 export default function DeliveryPartnersPage() {
-  const [partners, setPartners] = useState(initialPartners);
+  const [partners, setPartners] = useState<DeliveryPartner[]>([]);
   const [filter, setFilter] = useState<FilterType>("All");
   const [search, setSearch] = useState("");
   const [selectedPartner, setSelectedPartner] =
     useState<DeliveryPartner | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [updatingPartnerId, setUpdatingPartnerId] = useState<string | null>(
+    null
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadPartners = async () => {
+      try {
+        const data = await getAllDeliveryPartners();
+        if (active) {
+          setPartners(data);
+        }
+      } catch (requestError: unknown) {
+        console.error("Failed to load delivery partners:", requestError);
+        if (active) {
+          setError(
+            getErrorMessage(
+              requestError,
+              "Unable to load delivery partners. Please try again."
+            )
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadPartners();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const counts = {
     All: partners.length,
@@ -109,23 +105,38 @@ export default function DeliveryPartnersPage() {
     });
   }, [partners, filter, search]);
 
-  const updateAvailability = (
+  const updateAvailability = async (
     id: string,
     availability: AvailabilityStatus
   ) => {
-    setPartners((previous) =>
-      previous.map((partner) =>
-        partner.id === id
-          ? { ...partner, availability }
-          : partner
-      )
-    );
+    setUpdatingPartnerId(id);
+    setError(null);
 
-    setSelectedPartner((previous) =>
-      previous?.id === id
-        ? { ...previous, availability }
-        : previous
-    );
+    try {
+      await updateDeliveryPartnerAvailability(id, availability);
+
+      setPartners((previous) =>
+        previous.map((partner) =>
+          partner.id === id ? { ...partner, availability } : partner
+        )
+      );
+      setSelectedPartner((previous) =>
+        previous?.id === id ? { ...previous, availability } : previous
+      );
+    } catch (requestError: unknown) {
+      console.error(
+        "Failed to update delivery partner availability:",
+        requestError
+      );
+      setError(
+        getErrorMessage(
+          requestError,
+          "Unable to update delivery partner availability."
+        )
+      );
+    } finally {
+      setUpdatingPartnerId(null);
+    }
   };
 
   const exportPartners = () => {
@@ -142,14 +153,14 @@ export default function DeliveryPartnersPage() {
       partner.name,
       partner.phone,
       partner.email,
-      partner.vehicleType,
-      partner.vehicleNumber,
+      partner.vehicleType ?? "",
+      partner.vehicleNumber ?? "",
       partner.availability,
     ]);
 
     const csv = [headers, ...rows]
       .map((row) =>
-        row.map((value) => `"${value.replace(/"/g, '""')}"`).join(",")
+        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")
       )
       .join("\n");
 
@@ -168,7 +179,7 @@ export default function DeliveryPartnersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa] p-5 sm:p-8">
+    <div className="min-h-screen bg-[#fafafa] p-3 sm:p-5 lg:p-8">
       <div className="mx-auto max-w-7xl">
 
         {/* Header */}
@@ -185,12 +196,22 @@ export default function DeliveryPartnersPage() {
 
           <button
             onClick={exportPartners}
+            disabled={loading || filteredPartners.length === 0}
             className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 shadow-sm hover:bg-gray-50"
           >
             <span>⇩</span>
             Export Partners
           </button>
         </div>
+
+        {error && (
+          <p
+            role="alert"
+            className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
+            {error}
+          </p>
+        )}
 
         {/* Filters and Search */}
         <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
@@ -253,7 +274,16 @@ export default function DeliveryPartnersPage() {
               </thead>
 
               <tbody>
-                {filteredPartners.length > 0 ? (
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="px-4 py-12 text-center text-sm text-gray-500"
+                    >
+                      Loading delivery partners…
+                    </td>
+                  </tr>
+                ) : filteredPartners.length > 0 ? (
                   filteredPartners.map((partner) => (
                     <tr
                       key={partner.id}
@@ -289,12 +319,12 @@ export default function DeliveryPartnersPage() {
 
                       {/* Vehicle Type */}
                       <td className="whitespace-nowrap px-4 py-4 text-xs text-gray-700">
-                        {partner.vehicleType}
+                        {partner.vehicleType || "—"}
                       </td>
 
                       {/* Vehicle Number */}
                       <td className="whitespace-nowrap px-4 py-4 text-xs text-gray-700">
-                        {partner.vehicleNumber}
+                        {partner.vehicleNumber || "—"}
                       </td>
 
                       {/* Availability */}
@@ -319,12 +349,15 @@ export default function DeliveryPartnersPage() {
                           <select
                             aria-label={`Change availability for ${partner.name}`}
                             value={partner.availability}
-                            onChange={(e) =>
-                              updateAvailability(
-                                partner.id,
-                                e.target.value as AvailabilityStatus
-                              )
-                            }
+                            onChange={(e) => {
+                              if (isAvailabilityStatus(e.target.value)) {
+                                void updateAvailability(
+                                  partner.id,
+                                  e.target.value
+                                );
+                              }
+                            }}
+                            disabled={updatingPartnerId === partner.id}
                             className="cursor-pointer rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700 outline-none focus:border-orange-400"
                           >
                             <option value="online">Online</option>
@@ -393,14 +426,14 @@ export default function DeliveryPartnersPage() {
                 <div>
                   <p className="text-xs text-gray-500">Vehicle Type</p>
                   <p className="font-semibold text-gray-900">
-                    {selectedPartner.vehicleType}
+                    {selectedPartner.vehicleType || "—"}
                   </p>
                 </div>
 
                 <div>
                   <p className="text-xs text-gray-500">Vehicle Number</p>
                   <p className="font-semibold text-gray-900">
-                    {selectedPartner.vehicleNumber}
+                    {selectedPartner.vehicleNumber || "—"}
                   </p>
                 </div>
 

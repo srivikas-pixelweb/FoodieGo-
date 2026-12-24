@@ -26,8 +26,8 @@ export interface DeliveryProfileUpdate {
   name: string;
   email: string;
   phone: string;
-  vehicleType: string | null;
-  vehicleNumber: string | null;
+  vehicleType?: string | null;
+  vehicleNumber?: string | null;
 }
 
 export interface AvailableOrderRow {
@@ -99,6 +99,16 @@ export const findRecentCompletedTrips = async (
 export const findDeliveryProfile = async (
   deliveryPartnerId: string
 ): Promise<DeliveryProfileRow | null> => {
+  await pool.query(
+    `INSERT INTO delivery_partner_profiles (user_id)
+     SELECT id
+     FROM users
+     WHERE id = $1
+       AND role IN ('delivery', 'delivery_partner')
+     ON CONFLICT (user_id) DO NOTHING`,
+    [deliveryPartnerId]
+  );
+
   const result = await pool.query<DeliveryProfileRow>(
     `SELECT
        u.id,
@@ -110,7 +120,8 @@ export const findDeliveryProfile = async (
        COALESCE(dp.availability_status, 'offline') AS availability_status
      FROM users u
      INNER JOIN delivery_partner_profiles dp ON dp.user_id = u.id
-     WHERE u.id = $1`,
+     WHERE u.id = $1
+       AND u.role IN ('delivery', 'delivery_partner')`,
     [deliveryPartnerId]
   );
 
@@ -125,8 +136,14 @@ export const updateDeliveryProfile = async (
 
   try {
     await client.query("BEGIN");
-    const existing = await client.query(
-      `SELECT u.id
+    const existing = await client.query<{
+      id: string;
+      vehicle_type: string | null;
+      vehicle_number: string | null;
+    }>(
+      `SELECT u.id,
+              dp.vehicle_type,
+              dp.vehicle_number
        FROM users u
        INNER JOIN delivery_partner_profiles dp ON dp.user_id = u.id
        WHERE u.id = $1
@@ -149,7 +166,15 @@ export const updateDeliveryProfile = async (
       `UPDATE delivery_partner_profiles
        SET vehicle_type = $1, vehicle_number = $2
        WHERE user_id = $3`,
-      [profile.vehicleType, profile.vehicleNumber, deliveryPartnerId]
+      [
+        profile.vehicleType === undefined
+          ? existing.rows[0].vehicle_type
+          : profile.vehicleType,
+        profile.vehicleNumber === undefined
+          ? existing.rows[0].vehicle_number
+          : profile.vehicleNumber,
+        deliveryPartnerId,
+      ]
     );
 
     const result = await client.query<DeliveryProfileRow>(

@@ -73,7 +73,7 @@ export default function DashboardPage() {
   }, [fetchStats]);
 
   return (
-    <div className="min-h-screen bg-[#f8f8f8] p-4 md:p-6">
+    <div className="min-h-screen bg-[#f8f8f8]">
 
       {/* Header */}
       <DashboardHeader
