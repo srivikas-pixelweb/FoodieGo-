@@ -24,16 +24,23 @@ export type AdminUser = {
   status: "Active" | "Inactive";
 };
 
-export type AdminRestaurant = {
+export type RestaurantStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "suspended";
+
+export type AdminRestaurantManager = {
   id: string;
   name: string;
-  address: string;
-  status: "pending" | "approved" | "rejected" | "suspended";
-  ownerName: string;
-  ownerEmail: string;
-  createdAt: string;
-  logo_url: string | null;
-  cover_image_url: string | null;
+  email: string;
+  phone: string;
+  restaurant: {
+    id: string;
+    name: string;
+    address: string;
+    status: RestaurantStatus;
+  };
 };
 
 // Dashboard Stats Response
@@ -49,10 +56,10 @@ type AdminUsersResponse = {
   data: AdminUser[];
 };
 
-type AdminRestaurantsResponse = {
+type AdminRestaurantManagersResponse = {
   success: boolean;
   count: number;
-  data: AdminRestaurant[];
+  data: AdminRestaurantManager[];
 };
 
 const getAdminAuthConfig = () => {
@@ -97,27 +104,37 @@ export const getAllUsers = async (): Promise<AdminUser[]> => {
   return response.data.data;
 };
 
-export const getAllRestaurants = async (): Promise<AdminRestaurant[]> => {
+export const getAllRestaurantManagers = async (): Promise<
+  AdminRestaurantManager[]
+> => {
   if (!API_URL) {
     throw new Error("NEXT_PUBLIC_API_URL is not configured");
   }
-  const response = await axios.get<AdminRestaurantsResponse>(
-    `${API_URL}/v1/admin/restaurants`,
+
+  const response = await axios.get<AdminRestaurantManagersResponse>(
+    `${API_URL}/v1/admin/restaurant-managers`,
     getAdminAuthConfig()
   );
+
   return response.data.data;
 };
 
-export const updateRestaurantStatus = async (
-  id: string,
-  status: AdminRestaurant["status"]
-) => {
+export const updateAdminRestaurantStatus = async (
+  restaurantId: string,
+  status: RestaurantStatus
+): Promise<RestaurantStatus> => {
   if (!API_URL) {
     throw new Error("NEXT_PUBLIC_API_URL is not configured");
   }
-  await axios.put(
-    `${API_URL}/v1/admin/restaurants/${id}/status`,
+
+  const response = await axios.put<{
+    success: boolean;
+    data: { status: RestaurantStatus };
+  }>(
+    `${API_URL}/v1/admin/restaurants/${encodeURIComponent(restaurantId)}/status`,
     { status },
     getAdminAuthConfig()
   );
+
+  return response.data.data.status;
 };

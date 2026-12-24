@@ -6,6 +6,7 @@ import addressRoutes from "./modules/addresses/address.routes";
 import adminRoutes from "./modules/admin/admin.routes";
 import managerRoutes from "./modules/restaurant/manager.routes";
 import publicRestaurantRoutes from "./modules/restaurant/public.routes";
+import deliveryRoutes from "./modules/delivery/delivery.routes";
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/addresses", addressRoutes);
 app.use("/api/restaurants", publicRestaurantRoutes);
 app.use("/api/restaurant-manager", managerRoutes);
+app.use("/api/v1/delivery", deliveryRoutes);
 
 //adminroutes
 

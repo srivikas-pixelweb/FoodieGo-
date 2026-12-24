@@ -13,6 +13,9 @@ Initial endpoint groups:
 - `POST /orders`, `GET /orders`, `GET /orders/:id`
 - `GET /owner/orders`, `PATCH /owner/orders/:id/status`
 - `GET /delivery/deliveries`, `PATCH /delivery/deliveries/:id/status`
+- `GET /v1/delivery/dashboard` (authenticated delivery partner; completed count, availability, and up to five recent delivered trips)
+- `GET /v1/delivery/available-orders` and `POST /v1/delivery/available-orders/:orderId/accept`
+- `GET /v1/delivery/profile`, `PUT /v1/delivery/profile`, and `PATCH /v1/delivery/profile/availability`
 
 The `/restaurants/categories` endpoint returns the shared category records with counts of available foods from approved restaurants. `/restaurants/foods` returns available foods for approved restaurants, including category and restaurant display fields.
 
@@ -27,3 +30,5 @@ Restaurant manager registration and review:
 - `GET /restaurant-manager/categories` (manager), `POST /restaurant-manager/categories` (approved manager only; creates a shared category), `GET /restaurant-manager/foods`, `POST /restaurant-manager/foods`, `PUT /restaurant-manager/foods/:foodId`, `DELETE /restaurant-manager/foods/:foodId`
 - `GET /restaurants` (public, approved restaurants only)
 - `GET /v1/admin/restaurants` and `PUT /v1/admin/restaurants/:id/status` (admin)
+
+Delivery partner endpoints require a delivery-partner JWT. The dashboard endpoint returns a `success` and `data` envelope with `completedDeliveries`, `availabilityStatus`, and `recentTrips`. Available orders includes only ready, unassigned orders and acceptance is atomic. Profile routes expose account and vehicle information and allow changing online/offline availability.
