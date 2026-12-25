@@ -50,8 +50,8 @@ export default function RestaurantManagersPage() {
           isAxiosError(requestError) &&
           requestError.response?.status === 401
         ) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
+          sessionStorage.removeItem("token");
+          sessionStorage.removeItem("user");
           router.replace("/login");
           return;
         }
@@ -140,8 +140,8 @@ export default function RestaurantManagersPage() {
         isAxiosError(requestError) &&
         requestError.response?.status === 401
       ) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
         router.replace("/login");
         return;
       }

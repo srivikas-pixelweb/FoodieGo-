@@ -22,7 +22,7 @@ export default function AdminAuthGuard({
     let active = true;
 
     const verifyAdminAccess = async () => {
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem("token");
 
       if (!token) {
         router.replace("/login");
@@ -44,8 +44,8 @@ export default function AdminAuthGuard({
         if (!active) return;
 
         if (isAxiosError(error) && error.response?.status === 401) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
+          sessionStorage.removeItem("token");
+          sessionStorage.removeItem("user");
           router.replace("/login");
           return;
         }

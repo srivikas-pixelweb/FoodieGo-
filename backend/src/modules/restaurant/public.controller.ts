@@ -7,7 +7,9 @@ export const listApprovedRestaurants = async (
 ) => {
   try {
     const result = await pool.query(
-      `SELECT r.id, r.name, r.address, documents.logo_url, documents.cover_image_url
+      `SELECT r.id, r.name, r.address, documents.logo_url, documents.cover_image_url,
+              COALESCE(menu_categories.categories, ARRAY[]::text[]) AS categories,
+              reviews.rating, reviews.review_count
        FROM restaurants r
        LEFT JOIN LATERAL (
          SELECT
@@ -16,6 +18,19 @@ export const listApprovedRestaurants = async (
          FROM restaurant_documents
          WHERE restaurant_id = r.id
        ) documents ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT ARRAY_AGG(DISTINCT c.name ORDER BY c.name)
+                  FILTER (WHERE c.name IS NOT NULL) AS categories
+         FROM food_items f
+         LEFT JOIN categories c ON c.id = f.category_id
+         WHERE f.restaurant_id = r.id AND f.is_available = TRUE
+       ) menu_categories ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT ROUND(AVG(rating)::numeric, 1) AS rating,
+                COUNT(*)::integer AS review_count
+         FROM reviews
+         WHERE restaurant_id = r.id
+       ) reviews ON TRUE
        WHERE r.status = 'approved'
        ORDER BY r.created_at DESC`
     );

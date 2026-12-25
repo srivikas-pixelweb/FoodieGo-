@@ -6,9 +6,12 @@ const customerRoutes = ["/dashboard", "/restaurants", "/orders", "/profile"];
 
 export default function BackLogoutPrompt() {
   useEffect(() => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
     const handleBackNavigation = () => {
-      const token = localStorage.getItem("token");
-      const storedUser = localStorage.getItem("user");
+      const token = sessionStorage.getItem("token");
+      const storedUser = sessionStorage.getItem("user");
       const pathname = window.location.pathname;
       const isCustomerRoute = customerRoutes.some(
         (route) => pathname === route || pathname.startsWith(`${route}/`)
@@ -35,8 +38,8 @@ export default function BackLogoutPrompt() {
       );
 
       if (shouldLogout) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
         window.location.replace("/login");
       } else {
         window.history.forward();

@@ -9,7 +9,7 @@ Initial endpoint groups:
 - `POST /auth/register`, `POST /auth/login`
 - `GET /restaurants`, `GET /restaurants/:id`, `GET /restaurants/:id/foods`
 - `GET /restaurants/categories`, `GET /restaurants/foods`
-- `GET /cart`, `POST /cart/items`, `PATCH /cart/items/:id`, `DELETE /cart/items/:id`
+- `GET /cart`, `POST /cart/items`, `PATCH /cart/items/:foodId`, `DELETE /cart/items/:foodId`
 - `POST /orders`, `GET /orders`, `GET /orders/:id`
 - `GET /owner/orders`, `PATCH /owner/orders/:id/status`
 - `GET /delivery/deliveries`, `PATCH /delivery/deliveries/:id/status`
@@ -19,7 +19,9 @@ Initial endpoint groups:
 
 The `/restaurants/categories` endpoint returns the shared category records with counts of available foods from approved restaurants. `/restaurants/foods` returns available foods for approved restaurants, including category and restaurant display fields.
 
-The `/restaurants/:id` detail/menu route, cart, customer order, and delivery endpoint groups above remain planned.
+Cart endpoints require a customer JWT. `GET /cart` returns the customer's items across their restaurant carts. `POST /cart/items` accepts `{ "foodId": "<uuid>", "quantity": 1 }` and adds the quantity only if the food is available at an approved restaurant. `PATCH /cart/items/:foodId` accepts `{ "quantity": 2 }`; setting quantity to `0` removes that item. `DELETE /cart/items/:foodId` removes it. Responses return the updated item list; prices and display details are loaded from the database, not accepted from the client. The schema stores restaurant-specific carts in `carts` and their food quantities in `cart_items`.
+
+The `/restaurants/:id` detail/menu route and customer order and delivery endpoint groups above remain planned.
 
 Restaurant manager registration and review:
 

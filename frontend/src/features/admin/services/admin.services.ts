@@ -98,7 +98,7 @@ type AdminDeliveryPartnersResponse = {
 };
 
 const getAdminAuthConfig = () => {
-  const token = localStorage.getItem("token");
+  const token = sessionStorage.getItem("token");
 
   if (!token) {
     throw new Error("Administrator sign-in is required.");
