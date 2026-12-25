@@ -18,7 +18,7 @@ import {
 } from "@/services/delivery.service";
 
 function getCachedDeliveryName(): string | null {
-  const cachedUser = localStorage.getItem("user");
+  const cachedUser = sessionStorage.getItem("user");
   if (!cachedUser) return null;
 
   let user: unknown;
@@ -53,7 +53,7 @@ export default function DeliveryPage() {
 
     const loadDashboard = async () => {
       setDeliveryName(getCachedDeliveryName());
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem("token");
 
       if (!token) {
         router.replace("/login");

@@ -101,13 +101,31 @@ export const insertOrderItems = async (
   }
 };
 
+export const removeOrderedCartItems = async (
+  client: PoolClient,
+  customerId: string,
+  restaurantId: string,
+  foodIds: string[]
+) => {
+  await client.query(
+    `DELETE FROM cart_items ci
+     USING carts c
+     WHERE ci.cart_id = c.id
+       AND c.customer_id = $1
+       AND c.restaurant_id = $2
+       AND ci.food_item_id = ANY($3::uuid[])`,
+    [customerId, restaurantId, foodIds]
+  );
+};
+
 // GET CUSTOMER ORDERS
 export const findCustomerOrders = async (customerId: string) => {
   const result = await pool.query(
-    `SELECT *
-     FROM orders
-     WHERE customer_id = $1
-     ORDER BY created_at DESC`,
+    `SELECT o.*, r.name AS restaurant_name
+     FROM orders o
+     INNER JOIN restaurants r ON r.id = o.restaurant_id
+     WHERE o.customer_id = $1
+     ORDER BY o.created_at DESC`,
     [customerId]
   );
 

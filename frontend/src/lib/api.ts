@@ -13,7 +13,7 @@ api.interceptors.request.use((config) => {
     typeof window !== "undefined" &&
     config.url?.startsWith("/v1/delivery/")
   ) {
-    const token = localStorage.getItem("token");
+    const token = sessionStorage.getItem("token");
 
     if (token) {
       config.headers.set("Authorization", `Bearer ${token}`);

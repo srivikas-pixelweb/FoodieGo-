@@ -5,6 +5,7 @@ import {
   getFoodItems,
   insertOrder,
   insertOrderItems,
+  removeOrderedCartItems,
   findCustomerOrders,
   findOrderById,
   cancelCustomerOrder,
@@ -41,6 +42,9 @@ export const createOrderService = async (
 
     if (!restaurant) {
       throw new Error("Restaurant not found");
+    }
+    if (restaurant.status !== "approved") {
+      throw new Error("Restaurant is not accepting orders");
     }
 
     // 3. Get food items from database
@@ -97,6 +101,13 @@ export const createOrderService = async (
       client,
       order.id,
       orderItems
+    );
+
+    await removeOrderedCartItems(
+      client,
+      customerId,
+      data.restaurant_id,
+      foodIds
     );
 
     await client.query("COMMIT");

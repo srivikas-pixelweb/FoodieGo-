@@ -215,17 +215,15 @@ export default function CartPage() {
                   <span>₹{subtotal.toFixed(2)}</span>
                 </div>
               </div>
-              <button
-                type="button"
-                disabled
-                title="Checkout will be added in the next step."
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-orange-700 px-4 py-3 text-sm font-semibold text-white opacity-60"
+              <Link
+                href="/checkout"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-orange-700 px-4 py-3 text-sm font-semibold text-white hover:bg-orange-800"
               >
                 Proceed to checkout
                 <ArrowRight size={16} aria-hidden="true" />
-              </button>
+              </Link>
               <p className="mt-3 text-center text-xs text-gray-500">
-                Checkout will be available in the next step.
+                Each restaurant in your cart will be placed as a separate order.
               </p>
             </aside>
           </div>

@@ -36,15 +36,11 @@ export default function DeliverySidebar() {
   }, [pathname]);
 
   const handleLogout = () => {
-<<<<<<< HEAD
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     router.replace("/");
-=======
-    sessionStorage.removeItem("token");
-    sessionStorage.removeItem("user");
-    router.replace("/login");
->>>>>>> main
   };
 
   return (
