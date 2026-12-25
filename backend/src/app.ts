@@ -7,6 +7,7 @@ import adminRoutes from "./modules/admin/admin.routes";
 import managerRoutes from "./modules/restaurant/manager.routes";
 import publicRestaurantRoutes from "./modules/restaurant/public.routes";
 import deliveryRoutes from "./modules/delivery/delivery.routes";
+import orderRoutes from "./modules/customer/orders/order.route";
 
 const app = express();
 
@@ -29,7 +30,9 @@ app.use("/api/v1/delivery", deliveryRoutes);
 //adminroutes
 
 app.use("/api/v1/admin", adminRoutes);
-//admin user routes
+
+
+app.use("/api/v1/orders", orderRoutes);
 
 
 

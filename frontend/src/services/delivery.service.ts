@@ -81,6 +81,17 @@ export const acceptDeliveryOrder = async (
   );
 };
 
+export const rejectDeliveryOrder = async (
+  token: string,
+  orderId: string
+): Promise<void> => {
+  await api.post(
+    `/v1/delivery/available-orders/${encodeURIComponent(orderId)}/reject`,
+    {},
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+};
+
 export const getDeliveryProfile = async (
   token: string
 ): Promise<DeliveryProfile> => {

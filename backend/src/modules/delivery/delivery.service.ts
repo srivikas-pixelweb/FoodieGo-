@@ -5,6 +5,8 @@ import {
   findDashboardSummary,
   findDeliveryProfile as findDeliveryProfileRecord,
   findRecentCompletedTrips,
+  processDeliveryOfferCycle,
+  rejectAvailableOrder as rejectAvailableOrderRecord,
   updateDeliveryAvailability as updateDeliveryAvailabilityRecord,
   updateDeliveryProfile as updateDeliveryProfileRecord,
   type DeliveryProfileUpdate,
@@ -144,6 +146,43 @@ const acceptOrder = async (deliveryPartnerId: string, orderId: string) => {
   }
 };
 
+const rejectOrder = async (deliveryPartnerId: string, orderId: string) => {
+  const result = await rejectAvailableOrderRecord(deliveryPartnerId, orderId);
+
+  switch (result.kind) {
+    case "rejected":
+      return result;
+    case "profile-not-found":
+      return null;
+    case "unavailable":
+      throw new DeliveryServiceError("This order offer is no longer available");
+  }
+};
+
+let deliveryOfferWorkerStarted = false;
+
+export const startDeliveryOfferWorker = () => {
+  if (deliveryOfferWorkerStarted) {
+    return;
+  }
+
+  deliveryOfferWorkerStarted = true;
+
+  const runCycle = async () => {
+    try {
+      await processDeliveryOfferCycle();
+    } catch (error) {
+      console.error("DELIVERY OFFER CYCLE ERROR:", error);
+    }
+  };
+
+  void runCycle();
+  const timer = setInterval(() => {
+    void runCycle();
+  }, 5000);
+  timer.unref();
+};
+
 export default {
   getDashboard,
   getAvailableOrders,
@@ -151,4 +190,5 @@ export default {
   updateProfile,
   updateAvailability,
   acceptOrder,
+  rejectOrder,
 };

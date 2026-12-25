@@ -20,6 +20,11 @@ router.post(
   validateOrderId,
   deliveryController.acceptOrder
 );
+router.post(
+  "/available-orders/:orderId/reject",
+  validateOrderId,
+  deliveryController.rejectOrder
+);
 router.get("/profile", deliveryController.getProfile);
 router.put("/profile", validateDeliveryProfile, deliveryController.updateProfile);
 router.patch(

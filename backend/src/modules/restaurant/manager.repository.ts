@@ -1,5 +1,6 @@
 import { PoolClient } from "pg";
 import pool from "../../config/db";
+import { createDeliveryOffersForOrder } from "../delivery/delivery.repository";
 
 export interface ManagerRestaurant {
   id: string;
@@ -249,6 +250,10 @@ export const updateManagerOrderStatus = async (
        VALUES ($1, $2, $3)`,
       [updatedOrder.id, updatedOrder.status, managerId]
     );
+
+    if (updatedOrder.status === "ready") {
+      await createDeliveryOffersForOrder(client, updatedOrder.id);
+    }
 
     if (updatedOrder.status === "delivered") {
       await client.query(

@@ -7,6 +7,7 @@ import { isAxiosError } from "axios";
 import {
   acceptDeliveryOrder,
   getAvailableOrders,
+  rejectDeliveryOrder,
   type AvailableDeliveryOrder,
   type DeliveryProfile,
 } from "@/services/delivery.service";
@@ -17,19 +18,40 @@ export default function AvailableOrdersPage() {
   const [availabilityStatus, setAvailabilityStatus] =
     useState<DeliveryProfile["availabilityStatus"] | null>(null);
   const [loading, setLoading] = useState(true);
-  const [acceptingOrderId, setAcceptingOrderId] = useState<string | null>(null);
+  const [respondingOrderId, setRespondingOrderId] = useState<string | null>(null);
+  const [respondingAction, setRespondingAction] = useState<
+    "accept" | "reject" | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     let isCurrent = true;
+    let requestInProgress = false;
+    let pollingTimer: number | undefined;
+
+    const stopPolling = () => {
+      if (pollingTimer !== undefined) {
+        window.clearInterval(pollingTimer);
+      }
+    };
 
     const loadOrders = async () => {
+      if (!isCurrent || requestInProgress) {
+        return;
+      }
+
+      requestInProgress = true;
       const token = localStorage.getItem("token");
 
       if (!token) {
-        router.replace("/login");
-        setLoading(false);
+        if (isCurrent) {
+          isCurrent = false;
+          stopPolling();
+          router.replace("/login");
+          setLoading(false);
+        }
+        requestInProgress = false;
         return;
       }
 
@@ -38,6 +60,7 @@ export default function AvailableOrdersPage() {
         if (isCurrent) {
           setOrders(result.availableOrders);
           setAvailabilityStatus(result.availabilityStatus);
+          setError(null);
         }
       } catch (requestError: unknown) {
         if (
@@ -46,6 +69,8 @@ export default function AvailableOrdersPage() {
         ) {
           localStorage.removeItem("token");
           localStorage.removeItem("user");
+          isCurrent = false;
+          stopPolling();
           router.replace("/login");
           return;
         }
@@ -59,16 +84,21 @@ export default function AvailableOrdersPage() {
           );
         }
       } finally {
+        requestInProgress = false;
         if (isCurrent) {
           setLoading(false);
         }
       }
     };
 
+    pollingTimer = window.setInterval(() => {
+      void loadOrders();
+    }, 5000);
     void loadOrders();
 
     return () => {
       isCurrent = false;
+      stopPolling();
     };
   }, [router]);
 
@@ -80,7 +110,8 @@ export default function AvailableOrdersPage() {
       return;
     }
 
-    setAcceptingOrderId(order.orderId);
+    setRespondingOrderId(order.orderId);
+    setRespondingAction("accept");
     setError(null);
     setSuccess(null);
 
@@ -106,7 +137,52 @@ export default function AvailableOrdersPage() {
           : "Could not accept this order. Refresh and try again."
       );
     } finally {
-      setAcceptingOrderId(null);
+      setRespondingOrderId(null);
+      setRespondingAction(null);
+    }
+  };
+
+  const handleRejectOrder = async (order: AvailableDeliveryOrder) => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      router.replace("/login");
+      return;
+    }
+
+    setRespondingOrderId(order.orderId);
+    setRespondingAction("reject");
+    setError(null);
+    setSuccess(null);
+
+    try {
+      await rejectDeliveryOrder(token, order.orderId);
+      setOrders((currentOrders) =>
+        currentOrders.filter(
+          (currentOrder) => currentOrder.orderId !== order.orderId
+        )
+      );
+      setSuccess(`Order ${order.orderId} rejected.`);
+    } catch (requestError: unknown) {
+      if (
+        isAxiosError(requestError) &&
+        requestError.response?.status === 401
+      ) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        router.replace("/login");
+        return;
+      }
+
+      setError(
+        isAxiosError<{ message?: string }>(requestError)
+          ? requestError.response?.data?.message ||
+              "Could not reject this order. Refresh and try again."
+          : "Could not reject this order. Refresh and try again."
+      );
+    } finally {
+      setRespondingOrderId(null);
+      setRespondingAction(null);
     }
   };
 
@@ -230,12 +306,24 @@ export default function AvailableOrdersPage() {
                 <button
                   type="button"
                   onClick={() => void handleAcceptOrder(order)}
-                  disabled={acceptingOrderId !== null}
+                  disabled={respondingOrderId !== null}
                   className="w-full rounded-lg bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {acceptingOrderId === order.orderId
+                  {respondingOrderId === order.orderId &&
+                  respondingAction === "accept"
                     ? "Accepting…"
                     : "Accept delivery"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleRejectOrder(order)}
+                  disabled={respondingOrderId !== null}
+                  className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {respondingOrderId === order.orderId &&
+                  respondingAction === "reject"
+                    ? "Rejecting…"
+                    : "Reject request"}
                 </button>
               </div>
             </article>
