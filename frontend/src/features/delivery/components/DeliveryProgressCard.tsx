@@ -1,0 +1,173 @@
+import Link from "next/link";
+import { ArrowRight, Bike, Check, PackageCheck } from "lucide-react";
+import type { DeliveryDashboard } from "@/services/delivery.service";
+
+type ActiveDelivery = NonNullable<DeliveryDashboard["activeDelivery"]>;
+
+function getCurrentStep(delivery: ActiveDelivery): number {
+  if (
+    delivery.orderStatus === "out_for_delivery" ||
+    delivery.assignmentStatus === "picked_up"
+  ) {
+    return 1;
+  }
+
+  return 0;
+}
+
+export function DeliveryProgressCard({
+  delivery,
+  loading,
+  hasError,
+}: {
+  delivery: ActiveDelivery | null;
+  loading: boolean;
+  hasError: boolean;
+}) {
+  if (hasError) return null;
+
+  const currentStep = delivery ? getCurrentStep(delivery) : 0;
+  const progressSteps = [
+    delivery?.assignmentStatus === "assigned" ? "Accept delivery" : "Accepted",
+    "Out for delivery",
+    "Delivered",
+  ];
+
+  return (
+    <section
+      aria-labelledby="delivery-progress-heading"
+      className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+    >
+      <div className="border-b border-gray-100 px-5 py-4 sm:px-6">
+        <h2
+          id="delivery-progress-heading"
+          className="text-lg font-bold text-gray-900"
+        >
+          Delivery progress
+        </h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Follow the status of your current delivery.
+        </p>
+      </div>
+
+      {loading ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="animate-pulse space-y-4 p-5 sm:p-6"
+        >
+          <span className="sr-only">Loading delivery progress</span>
+          <div aria-hidden="true" className="h-4 w-44 rounded bg-gray-100" />
+          <div aria-hidden="true" className="h-2 w-full rounded bg-gray-100" />
+          <div aria-hidden="true" className="h-4 w-64 rounded bg-gray-100" />
+        </div>
+      ) : delivery ? (
+        <div className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-800">
+                <Bike size={21} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-gray-500">
+                  Order #{delivery.orderId}
+                </p>
+                <p className="truncate text-sm font-semibold text-gray-900">
+                  {delivery.restaurant}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-green-600"
+              />
+              {delivery.orderStatus === "out_for_delivery" ||
+              delivery.assignmentStatus === "picked_up"
+                ? "Out for delivery"
+                : delivery.assignmentStatus === "assigned"
+                  ? "Assigned"
+                  : "Accepted"}
+            </span>
+          </div>
+
+          <div className="mt-7">
+            <div
+              role="progressbar"
+              aria-label="Delivery milestones"
+              aria-valuemin={0}
+              aria-valuemax={2}
+              aria-valuenow={currentStep}
+              aria-valuetext={`${progressSteps[currentStep]}; step ${currentStep + 1} of ${progressSteps.length}`}
+              className="relative mx-5 h-1 rounded-full bg-gray-100"
+            >
+              <div
+                aria-hidden="true"
+                className={`h-full rounded-full bg-green-600 transition-all ${
+                  currentStep === 1 ? "w-1/2" : "w-0"
+                }`}
+              />
+            </div>
+            <ol className="mt-[-10px] grid grid-cols-3">
+              {progressSteps.map((step, index) => {
+                const isComplete = index < currentStep;
+                const isCurrent = index === currentStep;
+
+                return (
+                  <li
+                    key={step}
+                    className={`flex flex-col items-center text-center text-xs ${
+                      isCurrent || isComplete
+                        ? "font-semibold text-gray-900"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`mb-2 flex h-5 w-5 items-center justify-center rounded-full border-2 ${
+                        isComplete
+                          ? "border-green-600 bg-green-600 text-white"
+                          : isCurrent
+                            ? "border-green-600 bg-white ring-4 ring-green-50"
+                            : "border-gray-200 bg-white"
+                      }`}
+                    >
+                      {isComplete && <Check size={12} strokeWidth={3} />}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+
+          <p className="mt-5 flex items-center gap-2 text-sm text-gray-600">
+            <PackageCheck
+              size={17}
+              aria-hidden="true"
+              className="shrink-0 text-green-700"
+            />
+            {currentStep === 1
+              ? "Your delivery is on its way. The order will be marked complete when it is delivered."
+              : delivery.assignmentStatus === "assigned"
+                ? "Your order is assigned and waiting to be accepted."
+                : "Your order is accepted and ready for the next delivery step."}
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="text-sm text-gray-600">
+            You don’t have an active delivery right now.
+          </p>
+          <Link
+            href="/delivery/available-orders"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-amber-800 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2"
+          >
+            Browse orders
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}

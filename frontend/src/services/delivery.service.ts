@@ -3,6 +3,12 @@ import api from "@/lib/api";
 export interface DeliveryDashboard {
   completedDeliveries: number;
   availabilityStatus: "online" | "offline" | "busy";
+  activeDelivery: {
+    orderId: string;
+    restaurant: string;
+    assignmentStatus: "assigned" | "accepted" | "picked_up";
+    orderStatus: string;
+  } | null;
   recentTrips: {
     orderId: string;
     restaurant: string;

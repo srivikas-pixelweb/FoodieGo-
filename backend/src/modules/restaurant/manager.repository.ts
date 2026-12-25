@@ -249,6 +249,17 @@ export const updateManagerOrderStatus = async (
        VALUES ($1, $2, $3)`,
       [updatedOrder.id, updatedOrder.status, managerId]
     );
+
+    if (updatedOrder.status === "delivered") {
+      await client.query(
+        `UPDATE delivery_assignments
+         SET status = 'delivered'
+         WHERE order_id = $1
+           AND status IN ('assigned', 'accepted', 'picked_up')`,
+        [updatedOrder.id]
+      );
+    }
+
     await client.query("COMMIT");
     transactionStarted = false;
     return updatedOrder;

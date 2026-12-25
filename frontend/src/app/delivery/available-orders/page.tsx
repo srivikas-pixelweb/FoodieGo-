@@ -111,7 +111,7 @@ export default function AvailableOrdersPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="mx-auto w-full min-w-0 max-w-7xl">
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Available Orders</h1>
         <p className="mt-1 text-sm text-gray-500">
@@ -137,7 +137,7 @@ export default function AvailableOrdersPage() {
       {error && (
         <p
           role="alert"
-          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          className="mb-4 break-words rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 [overflow-wrap:anywhere]"
         >
           {error}
         </p>
@@ -146,40 +146,40 @@ export default function AvailableOrdersPage() {
       {success && (
         <p
           role="status"
-          className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800"
+          className="mb-4 break-words rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800 [overflow-wrap:anywhere]"
         >
           {success}
         </p>
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+        <div className="flex min-h-48 items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
           Loading available orders…
         </div>
       ) : error && !availabilityStatus ? null : availabilityStatus !== "online" ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+        <div className="flex min-h-48 items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
           Go online to see orders ready for pickup.
         </div>
       ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
+        <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center">
           <h2 className="font-semibold text-gray-900">No orders available</h2>
           <p className="mt-1 text-sm text-gray-500">
             New ready orders will appear here.
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid items-stretch gap-4 lg:grid-cols-2">
           {orders.map((order) => (
             <article
               key={order.orderId}
-              className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
+              className="flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
             >
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
                     Ready for pickup
                   </p>
-                  <h2 className="mt-1 break-all text-sm font-bold text-gray-900">
+                  <h2 className="mt-1 break-words text-sm font-bold text-gray-900 [overflow-wrap:anywhere]">
                     Order {order.orderId}
                   </h2>
                 </div>
@@ -188,33 +188,35 @@ export default function AvailableOrdersPage() {
                 </span>
               </div>
 
-              <dl className="mt-4 space-y-4 text-sm">
-                <div>
+              <dl className="mt-4 min-w-0 space-y-4 text-sm">
+                <div className="min-w-0">
                   <dt className="text-xs font-medium text-gray-500">
                     Restaurant pickup
                   </dt>
-                  <dd className="mt-1 font-semibold text-gray-900">
+                  <dd className="mt-1 break-words font-semibold text-gray-900 [overflow-wrap:anywhere]">
                     {order.restaurantName}
                   </dd>
-                  <dd className="text-gray-600">{order.restaurantAddress}</dd>
+                  <dd className="break-words text-gray-600 [overflow-wrap:anywhere]">
+                    {order.restaurantAddress}
+                  </dd>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <dt className="text-xs font-medium text-gray-500">
                     Customer drop-off
                   </dt>
-                  <dd className="mt-1 font-semibold text-gray-900">
+                  <dd className="mt-1 break-words font-semibold text-gray-900 [overflow-wrap:anywhere]">
                     {order.customerName}
                   </dd>
-                  <dd className="text-gray-600">
+                  <dd className="break-words text-gray-600 [overflow-wrap:anywhere]">
                     {order.deliveryAddress}, {order.deliveryCity}{" "}
                     {order.deliveryPincode}
                   </dd>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <dt className="text-xs font-medium text-gray-500">Items</dt>
-                  <dd className="mt-1 text-gray-700">
+                  <dd className="mt-1 break-words text-gray-700 [overflow-wrap:anywhere]">
                     {order.items.length
                       ? order.items
                           .map((item) => `${item.quantity} × ${item.name}`)
@@ -224,16 +226,18 @@ export default function AvailableOrdersPage() {
                 </div>
               </dl>
 
-              <button
-                type="button"
-                onClick={() => void handleAcceptOrder(order)}
-                disabled={acceptingOrderId !== null}
-                className="mt-5 w-full rounded-lg bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {acceptingOrderId === order.orderId
-                  ? "Accepting…"
-                  : "Accept delivery"}
-              </button>
+              <div className="mt-auto pt-5">
+                <button
+                  type="button"
+                  onClick={() => void handleAcceptOrder(order)}
+                  disabled={acceptingOrderId !== null}
+                  className="w-full rounded-lg bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {acceptingOrderId === order.orderId
+                    ? "Accepting…"
+                    : "Accept delivery"}
+                </button>
+              </div>
             </article>
           ))}
         </div>

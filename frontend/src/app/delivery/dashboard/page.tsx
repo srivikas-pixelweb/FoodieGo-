@@ -11,6 +11,7 @@ import {
   PackageSearch,
   UserRound,
 } from "lucide-react";
+import { DeliveryProgressCard } from "@/features/delivery/components/DeliveryProgressCard";
 import {
   getDeliveryDashboard,
   type DeliveryDashboard,
@@ -137,6 +138,12 @@ export default function DeliveryPage() {
           {error}
         </p>
       )}
+
+      <DeliveryProgressCard
+        delivery={dashboard?.activeDelivery ?? null}
+        loading={loading}
+        hasError={Boolean(error)}
+      />
 
       <section
         aria-label="Delivery summary"

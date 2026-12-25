@@ -12,6 +12,13 @@ export interface RecentDeliveryTripRow {
   restaurant_name: string;
 }
 
+export interface ActiveDeliveryRow {
+  order_id: string;
+  restaurant_name: string;
+  assignment_status: "assigned" | "accepted" | "picked_up";
+  order_status: string;
+}
+
 export interface DeliveryProfileRow {
   id: string;
   name: string;
@@ -94,6 +101,29 @@ export const findRecentCompletedTrips = async (
   );
 
   return result.rows;
+};
+
+export const findActiveDelivery = async (
+  deliveryPartnerId: string
+): Promise<ActiveDeliveryRow | null> => {
+  const result = await pool.query<ActiveDeliveryRow>(
+    `SELECT
+       o.id::text AS order_id,
+       r.name AS restaurant_name,
+       da.status AS assignment_status,
+       o.status AS order_status
+     FROM delivery_assignments da
+     INNER JOIN orders o ON o.id = da.order_id
+     INNER JOIN restaurants r ON r.id = o.restaurant_id
+     WHERE da.delivery_partner_id = $1
+       AND da.status IN ('assigned', 'accepted', 'picked_up')
+       AND o.status <> 'delivered'
+     ORDER BY da.assigned_at DESC, da.id DESC
+     LIMIT 1`,
+    [deliveryPartnerId]
+  );
+
+  return result.rows[0] ?? null;
 };
 
 export const findDeliveryProfile = async (

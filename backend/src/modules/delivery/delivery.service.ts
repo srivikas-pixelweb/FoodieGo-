@@ -1,5 +1,6 @@
 import {
   acceptAvailableOrder as acceptAvailableOrderRecord,
+  findActiveDelivery,
   findAvailableOrders as findAvailableOrdersRecord,
   findDashboardSummary,
   findDeliveryProfile as findDeliveryProfileRecord,
@@ -23,11 +24,22 @@ const getDashboard = async (deliveryPartnerId: string) => {
     return null;
   }
 
-  const trips = await findRecentCompletedTrips(deliveryPartnerId);
+  const [trips, activeDelivery] = await Promise.all([
+    findRecentCompletedTrips(deliveryPartnerId),
+    findActiveDelivery(deliveryPartnerId),
+  ]);
 
   return {
     completedDeliveries: summary.completed_deliveries,
     availabilityStatus: summary.availability_status,
+    activeDelivery: activeDelivery
+      ? {
+          orderId: activeDelivery.order_id,
+          restaurant: activeDelivery.restaurant_name,
+          assignmentStatus: activeDelivery.assignment_status,
+          orderStatus: activeDelivery.order_status,
+        }
+      : null,
     recentTrips: trips.map((trip) => ({
       orderId: trip.order_id,
       restaurant: trip.restaurant_name,
