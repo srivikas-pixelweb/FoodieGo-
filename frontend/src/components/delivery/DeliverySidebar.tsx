@@ -16,7 +16,6 @@ import {
 
 const menuItems = [
   { name: "My Deliveries", href: "/delivery/dashboard", icon: ClipboardList },
-   { name: "new deliveries", href: "/delivery/new-deliveries", icon: Package },
   {
     name: "Available Orders",
     href: "/delivery/available-orders",

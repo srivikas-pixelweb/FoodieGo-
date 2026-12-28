@@ -59,6 +59,15 @@ export default function CartPage() {
     () => items.reduce((total, item) => total + item.price * item.quantity, 0),
     [items]
   );
+  const restaurants = useMemo(
+    () =>
+      [
+        ...new Map(
+          items.map((item) => [item.restaurantId, item.restaurantName])
+        ).entries(),
+      ].map(([id, name]) => ({ id, name })),
+    [items]
+  );
 
   const changeQuantity = async (item: CartItem, quantity: number) => {
     try {
@@ -115,6 +124,31 @@ export default function CartPage() {
             Add more items
           </Link>
         </div>
+
+        {restaurants.length > 1 && (
+          <section
+            role="status"
+            className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"
+          >
+            <p>
+              Your existing cart has items from multiple restaurants. Choose
+              one restaurant below and add an item to switch; after you confirm,
+              the other restaurant items will be removed.
+            </p>
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              {restaurants.map((restaurant) => (
+                <li key={restaurant.id}>
+                  <Link
+                    href={`/restaurants/${restaurant.id}`}
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    {restaurant.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {items.length === 0 ? (
           <section className="rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center">
@@ -215,15 +249,25 @@ export default function CartPage() {
                   <span>₹{subtotal.toFixed(2)}</span>
                 </div>
               </div>
-              <Link
-                href="/checkout"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-orange-700 px-4 py-3 text-sm font-semibold text-white hover:bg-orange-800"
-              >
-                Proceed to checkout
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              {restaurants.length === 1 ? (
+                <Link
+                  href="/checkout"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-orange-700 px-4 py-3 text-sm font-semibold text-white hover:bg-orange-800"
+                >
+                  Proceed to checkout
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="w-full cursor-not-allowed rounded-lg bg-gray-300 px-4 py-3 text-sm font-semibold text-gray-600"
+                >
+                  Choose one restaurant to continue
+                </button>
+              )}
               <p className="mt-3 text-center text-xs text-gray-500">
-                Each restaurant in your cart will be placed as a separate order.
+                Orders can include items from one restaurant only.
               </p>
             </aside>
           </div>

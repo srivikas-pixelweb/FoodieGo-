@@ -23,6 +23,10 @@ export const createOrderService = async (
   try {
     await client.query("BEGIN");
 
+    await client.query(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [
+      customerId,
+    ]);
+
     // 1. Check customer address
     const address = await checkCustomerAddress(
       client,

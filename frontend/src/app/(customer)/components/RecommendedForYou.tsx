@@ -31,9 +31,11 @@ export default function RecommendedForYou({
     setCartError(null);
     setAddingFoodId(food.id);
     try {
-      await addToCart(food);
-      setAddedFoodId(food.id);
-      window.setTimeout(() => setAddedFoodId(null), 1200);
+      const added = await addToCart(food);
+      if (added) {
+        setAddedFoodId(food.id);
+        window.setTimeout(() => setAddedFoodId(null), 1200);
+      }
     } catch (addError: unknown) {
       console.error("Could not add food to cart:", addError);
       setCartError("Could not add this dish to your cart. Please try again.");

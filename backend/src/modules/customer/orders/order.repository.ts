@@ -116,6 +116,32 @@ export const removeOrderedCartItems = async (
        AND ci.food_item_id = ANY($3::uuid[])`,
     [customerId, restaurantId, foodIds]
   );
+
+  await client.query(
+    `DELETE FROM carts c
+     WHERE c.customer_id = $1
+       AND c.restaurant_id = $2
+       AND NOT EXISTS (
+         SELECT 1
+         FROM cart_items ci
+         WHERE ci.cart_id = c.id
+       )`,
+    [customerId, restaurantId]
+  );
+
+  await client.query(
+    `WITH remaining AS (
+       SELECT id
+       FROM carts
+       WHERE customer_id = $1
+     )
+     UPDATE carts
+     SET is_active = TRUE
+     WHERE customer_id = $1
+       AND id = (SELECT id FROM remaining LIMIT 1)
+       AND (SELECT COUNT(*) FROM remaining) = 1`,
+    [customerId]
+  );
 };
 
 // GET CUSTOMER ORDERS

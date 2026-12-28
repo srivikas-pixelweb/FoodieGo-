@@ -4,7 +4,7 @@ FoodieGo supports customers ordering meals, restaurant owners managing menus and
 
 ## Roles
 
-- Customers: browse restaurants and food, manage a cart, place and track orders, and maintain a profile.
+- Customers: browse restaurants and food, manage a cart containing items from one restaurant at a time, place and track orders, and maintain a profile.
 - Restaurant owners: manage restaurants, foods, and incoming orders.
 - Delivery partners: view assigned deliveries and update delivery progress.
 - Administrators: manage users, restaurants, and delivery partners.

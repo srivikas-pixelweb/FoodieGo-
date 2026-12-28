@@ -1,4 +1,5 @@
 import api from "@/lib/api";
+import { isAxiosError } from "axios";
 import type { PublicFood } from "@/features/restaurant/services/manager.service";
 
 export interface CartItem {
@@ -31,17 +32,45 @@ export const getCart = async (): Promise<CartItem[]> => {
   return response.data.data;
 };
 
-export const addToCart = async (food: PublicFood, quantity = 1) => {
+export const addToCart = async (
+  food: PublicFood,
+  quantity = 1
+): Promise<boolean> => {
   if (!Number.isInteger(quantity) || quantity < 1) {
     throw new RangeError("Cart quantity must be a positive integer.");
   }
 
-  await api.post(
-    "/cart/items",
-    { foodId: food.id, quantity },
-    authConfig()
-  );
+  const config = authConfig();
+  const addItem = (replaceCart: boolean) =>
+    api.post(
+      "/cart/items",
+      { foodId: food.id, quantity, replaceCart },
+      config
+    );
+
+  try {
+    await addItem(false);
+  } catch (error: unknown) {
+    if (
+      !isAxiosError<{ code?: string }>(error) ||
+      error.response?.status !== 409 ||
+      error.response.data?.code !== "CART_RESTAURANT_CONFLICT"
+    ) {
+      throw error;
+    }
+
+    const shouldReplace = window.confirm(
+      `Your cart contains items from another restaurant. Switch to ${food.restaurant_name}? Items from other restaurants will be removed, but existing items from ${food.restaurant_name} will stay.`
+    );
+    if (!shouldReplace) {
+      return false;
+    }
+
+    await addItem(true);
+  }
+
   notifyCartUpdated();
+  return true;
 };
 
 export const updateCartQuantity = async (
