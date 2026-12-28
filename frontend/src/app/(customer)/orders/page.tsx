@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { isAxiosError } from "axios";
-import { PackageCheck, ShoppingBag } from "lucide-react";
+import { ArrowRight, PackageCheck, ShoppingBag } from "lucide-react";
 import LoginPrompt from "@/components/common/LoginPrompt";
 import {
   getCustomerOrders,
@@ -55,6 +55,8 @@ export default function OrdersPage() {
     };
   }, []);
 
+  const recentOrders = orders.slice(0, 5);
+
   return (
     <main className="min-h-[60vh] bg-[#F8F7F6] px-4 py-10">
       <section className="mx-auto max-w-5xl space-y-5">
@@ -95,7 +97,7 @@ export default function OrdersPage() {
               </section>
             ) : (
               <ul className="space-y-3">
-                {orders.map((order) => (
+                {recentOrders.map((order) => (
                   <li
                     key={order.id}
                     className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAE6E3] bg-white p-5"
@@ -116,7 +118,7 @@ export default function OrdersPage() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-3">
                       <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold capitalize text-orange-800">
                         {order.status.replace(/_/g, " ")}
                       </span>
@@ -126,6 +128,13 @@ export default function OrdersPage() {
                           currency: "INR",
                         }).format(Number(order.total_amount))}
                       </span>
+                      <Link
+                        href={`/orders/${encodeURIComponent(order.id)}`}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-orange-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
+                      >
+                        Track order
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </Link>
                     </div>
                   </li>
                 ))}

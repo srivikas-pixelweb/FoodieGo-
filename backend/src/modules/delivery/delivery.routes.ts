@@ -7,6 +7,7 @@ import deliveryController from "./delivery.controller";
 import {
   validateAvailability,
   validateDeliveryProfile,
+  validateDeliveryStatus,
   validateOrderId,
 } from "./delivery.validation";
 
@@ -24,6 +25,12 @@ router.post(
   "/available-orders/:orderId/reject",
   validateOrderId,
   deliveryController.rejectOrder
+);
+router.patch(
+  "/deliveries/:orderId/status",
+  validateOrderId,
+  validateDeliveryStatus,
+  deliveryController.updateDeliveryStatus
 );
 router.get("/profile", deliveryController.getProfile);
 router.put("/profile", validateDeliveryProfile, deliveryController.updateProfile);

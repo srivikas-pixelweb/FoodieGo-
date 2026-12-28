@@ -5,13 +5,8 @@ import type { DeliveryDashboard } from "@/services/delivery.service";
 type ActiveDelivery = NonNullable<DeliveryDashboard["activeDelivery"]>;
 
 function getCurrentStep(delivery: ActiveDelivery): number {
-  if (
-    delivery.orderStatus === "out_for_delivery" ||
-    delivery.assignmentStatus === "picked_up"
-  ) {
-    return 1;
-  }
-
+  if (delivery.assignmentStatus === "delivered") return 2;
+  if (delivery.assignmentStatus === "picked_up") return 1;
   return 0;
 }
 
@@ -19,16 +14,22 @@ export function DeliveryProgressCard({
   delivery,
   loading,
   hasError,
+  updating,
+  updateError,
+  onUpdateStatus,
 }: {
   delivery: ActiveDelivery | null;
   loading: boolean;
   hasError: boolean;
+  updating: boolean;
+  updateError: string | null;
+  onUpdateStatus: (status: "picked_up" | "delivered") => void;
 }) {
   if (hasError) return null;
 
   const currentStep = delivery ? getCurrentStep(delivery) : 0;
   const progressSteps = [
-    delivery?.assignmentStatus === "assigned" ? "Accept delivery" : "Accepted",
+    "Picking up order",
     "Out for delivery",
     "Delivered",
   ];
@@ -82,14 +83,20 @@ export function DeliveryProgressCard({
                 aria-hidden="true"
                 className="h-2 w-2 rounded-full bg-green-600"
               />
-              {delivery.orderStatus === "out_for_delivery" ||
-              delivery.assignmentStatus === "picked_up"
-                ? "Out for delivery"
-                : delivery.assignmentStatus === "assigned"
-                  ? "Assigned"
-                  : "Accepted"}
+              {delivery.assignmentStatus === "delivered"
+                ? "Delivered"
+                : delivery.assignmentStatus === "picked_up"
+                  ? "Out for delivery"
+                  : "Picking up order"}
             </span>
           </div>
+
+          <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Restaurant status:{" "}
+            <span className="font-semibold capitalize">
+              {delivery.orderStatus.replaceAll("_", " ")}
+            </span>
+          </p>
 
           <div className="mt-7">
             <div
@@ -104,7 +111,11 @@ export function DeliveryProgressCard({
               <div
                 aria-hidden="true"
                 className={`h-full rounded-full bg-green-600 transition-all ${
-                  currentStep === 1 ? "w-1/2" : "w-0"
+                  currentStep === 2
+                    ? "w-full"
+                    : currentStep === 1
+                      ? "w-1/2"
+                      : "w-0"
                 }`}
               />
             </div>
@@ -147,12 +158,51 @@ export function DeliveryProgressCard({
               aria-hidden="true"
               className="shrink-0 text-green-700"
             />
-            {currentStep === 1
-              ? "Your delivery is on its way. The order will be marked complete when it is delivered."
-              : delivery.assignmentStatus === "assigned"
-                ? "Your order is assigned and waiting to be accepted."
-                : "Your order is accepted and ready for the next delivery step."}
+            {currentStep === 2
+              ? "You marked this delivery as delivered."
+              : currentStep === 1
+                ? "The order is picked up and on its way to the customer."
+                : delivery.assignmentStatus === "assigned"
+                  ? "Your order is assigned and waiting to be accepted."
+                  : delivery.orderStatus === "ready"
+                    ? "The restaurant is ready. Pick up the order to continue."
+                    : "You accepted the delivery. Pickup will be available when the restaurant marks the order ready."}
           </p>
+
+          {updateError && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
+              {updateError}
+            </p>
+          )}
+
+          {delivery.assignmentStatus === "accepted" && (
+            <button
+              type="button"
+              onClick={() => onUpdateStatus("picked_up")}
+              disabled={updating || delivery.orderStatus !== "ready"}
+              className="mt-5 w-full rounded-lg bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {updating
+                ? "Updating..."
+                : delivery.orderStatus === "ready"
+                  ? "Mark order picked up"
+                  : "Waiting for restaurant to mark ready"}
+            </button>
+          )}
+
+          {delivery.assignmentStatus === "picked_up" && (
+            <button
+              type="button"
+              onClick={() => onUpdateStatus("delivered")}
+              disabled={updating}
+              className="mt-5 w-full rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {updating ? "Updating..." : "Mark delivered"}
+            </button>
+          )}
         </div>
       ) : (
         <div className="flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">

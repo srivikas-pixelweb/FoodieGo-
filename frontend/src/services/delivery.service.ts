@@ -6,7 +6,7 @@ export interface DeliveryDashboard {
   activeDelivery: {
     orderId: string;
     restaurant: string;
-    assignmentStatus: "assigned" | "accepted" | "picked_up";
+    assignmentStatus: "assigned" | "accepted" | "picked_up" | "delivered";
     orderStatus: string;
   } | null;
   recentTrips: {
@@ -28,6 +28,7 @@ export interface DeliveryProfile {
 
 export interface AvailableDeliveryOrder {
   orderId: string;
+  orderStatus: "accepted" | "preparing" | "ready";
   restaurantName: string;
   restaurantAddress: string;
   customerName: string;
@@ -79,6 +80,23 @@ export const acceptDeliveryOrder = async (
     {},
     { headers: { Authorization: `Bearer ${token}` } }
   );
+};
+
+export const updateDeliveryStatus = async (
+  token: string,
+  orderId: string,
+  status: "picked_up" | "delivered"
+): Promise<"picked_up" | "delivered"> => {
+  const response = await api.patch<{
+    success: boolean;
+    data: { assignmentStatus: "picked_up" | "delivered" };
+  }>(
+    `/v1/delivery/deliveries/${encodeURIComponent(orderId)}/status`,
+    { status },
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+
+  return response.data.data.assignmentStatus;
 };
 
 export const rejectDeliveryOrder = async (

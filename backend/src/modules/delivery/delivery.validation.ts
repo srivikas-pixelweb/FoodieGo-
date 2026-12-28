@@ -23,6 +23,10 @@ const availabilitySchema = z.object({
   availability: z.enum(["online", "offline"]),
 });
 
+const deliveryStatusSchema = z.object({
+  status: z.enum(["picked_up", "delivered"]),
+});
+
 const orderIdSchema = z.string().uuid();
 
 export const validateDeliveryProfile = (
@@ -55,6 +59,25 @@ export const validateAvailability = (
     return res.status(400).json({
       success: false,
       message: "Availability must be online or offline",
+      errors: result.error.flatten().fieldErrors,
+    });
+  }
+
+  req.body = result.data;
+  return next();
+};
+
+export const validateDeliveryStatus = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  const result = deliveryStatusSchema.safeParse(req.body);
+
+  if (!result.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Delivery status must be picked_up or delivered",
       errors: result.error.flatten().fieldErrors,
     });
   }

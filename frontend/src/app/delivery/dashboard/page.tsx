@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { isAxiosError } from "axios";
@@ -14,6 +14,7 @@ import {
 import { DeliveryProgressCard } from "@/features/delivery/components/DeliveryProgressCard";
 import {
   getDeliveryDashboard,
+  updateDeliveryStatus,
   type DeliveryDashboard,
 } from "@/services/delivery.service";
 
@@ -47,12 +48,19 @@ export default function DeliveryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deliveryName, setDeliveryName] = useState<string | null>(null);
+  const [updatingDeliveryStatus, setUpdatingDeliveryStatus] = useState(false);
+  const [deliveryStatusError, setDeliveryStatusError] = useState<string | null>(
+    null
+  );
+  const recentlyCompletedOrderId = useRef<string | null>(null);
 
   useEffect(() => {
     let isCurrent = true;
+    let requestInProgress = false;
+    let pollingTimer: number | undefined;
 
     const loadDashboard = async () => {
-      setDeliveryName(getCachedDeliveryName());
+      if (!isCurrent || requestInProgress) return;
       const token = sessionStorage.getItem("token");
 
       if (!token) {
@@ -61,10 +69,30 @@ export default function DeliveryPage() {
         return;
       }
 
+      requestInProgress = true;
       try {
         const data = await getDeliveryDashboard(token);
         if (isCurrent) {
-          setDashboard(data);
+          setDashboard((current) => {
+            const completedOrderId = recentlyCompletedOrderId.current;
+            if (
+              data.activeDelivery &&
+              data.activeDelivery.orderId !== completedOrderId
+            ) {
+              recentlyCompletedOrderId.current = null;
+            }
+
+            if (
+              completedOrderId &&
+              !data.activeDelivery &&
+              current?.activeDelivery?.orderId === completedOrderId
+            ) {
+              return { ...data, activeDelivery: current.activeDelivery };
+            }
+
+            return data;
+          });
+          setError(null);
         }
       } catch (requestError: unknown) {
         if (
@@ -86,18 +114,105 @@ export default function DeliveryPage() {
           );
         }
       } finally {
+        requestInProgress = false;
         if (isCurrent) {
           setLoading(false);
         }
       }
     };
 
+    setDeliveryName(getCachedDeliveryName());
     void loadDashboard();
+    pollingTimer = window.setInterval(() => {
+      void loadDashboard();
+    }, 5000);
 
     return () => {
       isCurrent = false;
+      if (pollingTimer !== undefined) {
+        window.clearInterval(pollingTimer);
+      }
     };
   }, [router]);
+
+  const handleUpdateDeliveryStatus = async (
+    status: "picked_up" | "delivered"
+  ) => {
+    const activeDelivery = dashboard?.activeDelivery;
+    const token = sessionStorage.getItem("token");
+
+    if (!activeDelivery || !token || updatingDeliveryStatus) {
+      if (!token) router.replace("/login");
+      return;
+    }
+
+    setUpdatingDeliveryStatus(true);
+    setDeliveryStatusError(null);
+    try {
+      const assignmentStatus = await updateDeliveryStatus(
+        token,
+        activeDelivery.orderId,
+        status
+      );
+
+      setDashboard((current) => {
+        if (!current?.activeDelivery) return current;
+
+        if (assignmentStatus === "picked_up") {
+          return {
+            ...current,
+            activeDelivery: {
+              ...current.activeDelivery,
+              assignmentStatus,
+            },
+          };
+        }
+
+        const completedTrip = {
+          orderId: current.activeDelivery.orderId,
+          restaurant: current.activeDelivery.restaurant,
+          status: "delivered" as const,
+        };
+        recentlyCompletedOrderId.current = completedTrip.orderId;
+
+        return {
+          ...current,
+          completedDeliveries: current.completedDeliveries + 1,
+          activeDelivery: {
+            ...current.activeDelivery,
+            assignmentStatus,
+          },
+          recentTrips: [
+            completedTrip,
+            ...current.recentTrips.filter(
+              (trip) => trip.orderId !== completedTrip.orderId
+            ),
+          ].slice(0, 5),
+        };
+      });
+    } catch (requestError: unknown) {
+      if (
+        isAxiosError(requestError) &&
+        requestError.response?.status === 401
+      ) {
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+        router.replace("/login");
+        return;
+      }
+
+      setDeliveryStatusError(
+        isAxiosError<{ message?: string }>(requestError)
+          ? requestError.response?.data?.message ||
+              "Could not update delivery status."
+          : requestError instanceof Error
+            ? requestError.message
+            : "Could not update delivery status."
+      );
+    } finally {
+      setUpdatingDeliveryStatus(false);
+    }
+  };
 
   const availability = dashboard?.availabilityStatus;
   const availabilityStyles =
@@ -143,6 +258,9 @@ export default function DeliveryPage() {
         delivery={dashboard?.activeDelivery ?? null}
         loading={loading}
         hasError={Boolean(error)}
+        updating={updatingDeliveryStatus}
+        updateError={deliveryStatusError}
+        onUpdateStatus={(status) => void handleUpdateDeliveryStatus(status)}
       />
 
       <section

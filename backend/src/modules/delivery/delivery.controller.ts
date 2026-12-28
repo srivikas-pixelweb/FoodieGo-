@@ -177,6 +177,64 @@ const rejectOrder = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+const updateDeliveryStatus = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.userId) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  const { orderId } = req.params;
+  if (typeof orderId !== "string") {
+    res.status(400).json({
+      success: false,
+      message: "Invalid order id",
+    });
+    return;
+  }
+
+  try {
+    const result = await deliveryService.updateDeliveryStatus(
+      req.userId,
+      orderId,
+      req.body.status
+    );
+
+    if (!result) {
+      res.status(404).json({
+        success: false,
+        message: "Delivery partner profile not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Delivery status updated successfully",
+      data: { assignmentStatus: result.status },
+    });
+  } catch (error) {
+    if (error instanceof DeliveryServiceError) {
+      res.status(409).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    console.error("UPDATE DELIVERY STATUS ERROR:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not update delivery status",
+    });
+  }
+};
+
 const getProfile = async (req: Request, res: Response): Promise<void> => {
   if (!req.userId) {
     res.status(401).json({
@@ -293,6 +351,7 @@ export default {
   getAvailableOrders,
   acceptOrder,
   rejectOrder,
+  updateDeliveryStatus,
   getProfile,
   updateProfile,
   updateAvailability,

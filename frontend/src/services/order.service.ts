@@ -30,6 +30,25 @@ export interface PlacedOrder {
   }[];
 }
 
+export interface CustomerOrderTracking {
+  orderId: string;
+  createdAt: string;
+  totalAmount: string | number;
+  restaurantName: string;
+  restaurantStatus: string;
+  overallStatus: string;
+  deliveryStatus: "assigned" | "accepted" | "picked_up" | "delivered" | null;
+  deliveryPartner: {
+    name: string;
+    phone: string | null;
+  } | null;
+  items: {
+    name: string;
+    quantity: number;
+    price: string | number;
+  }[];
+}
+
 const authConfig = () => {
   const token = sessionStorage.getItem("token");
   if (!token) {
@@ -59,6 +78,17 @@ export const getCustomerOrders = async (): Promise<CustomerOrder[]> => {
     success: boolean;
     data: CustomerOrder[];
   }>("/v1/orders", authConfig());
+
+  return response.data.data;
+};
+
+export const getCustomerOrderTracking = async (
+  orderId: string
+): Promise<CustomerOrderTracking> => {
+  const response = await api.get<{
+    success: boolean;
+    data: CustomerOrderTracking;
+  }>(`/v1/orders/${encodeURIComponent(orderId)}/tracking`, authConfig());
 
   return response.data.data;
 };

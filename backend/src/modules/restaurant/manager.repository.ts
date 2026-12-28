@@ -231,8 +231,6 @@ export const updateManagerOrderStatus = async (
            (orders.status = 'placed' AND $1 IN ('accepted', 'rejected'))
            OR (orders.status = 'accepted' AND $1 = 'preparing')
            OR (orders.status = 'preparing' AND $1 = 'ready')
-           OR (orders.status = 'ready' AND $1 = 'out_for_delivery')
-           OR (orders.status = 'out_for_delivery' AND $1 = 'delivered')
          )
        RETURNING id, status`,
       [status, restaurantId, orderId]
@@ -251,18 +249,8 @@ export const updateManagerOrderStatus = async (
       [updatedOrder.id, updatedOrder.status, managerId]
     );
 
-    if (updatedOrder.status === "ready") {
+    if (updatedOrder.status === "accepted" || updatedOrder.status === "ready") {
       await createDeliveryOffersForOrder(client, updatedOrder.id);
-    }
-
-    if (updatedOrder.status === "delivered") {
-      await client.query(
-        `UPDATE delivery_assignments
-         SET status = 'delivered'
-         WHERE order_id = $1
-           AND status IN ('assigned', 'accepted', 'picked_up')`,
-        [updatedOrder.id]
-      );
     }
 
     await client.query("COMMIT");

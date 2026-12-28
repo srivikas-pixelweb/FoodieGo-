@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const orderIdSchema = z.string().uuid();
+
 export const createOrderSchema = z.object({
   restaurant_id: z.string().uuid(),
   address_id: z.string().uuid(),

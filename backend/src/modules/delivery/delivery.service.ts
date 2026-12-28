@@ -9,6 +9,7 @@ import {
   rejectAvailableOrder as rejectAvailableOrderRecord,
   updateDeliveryAvailability as updateDeliveryAvailabilityRecord,
   updateDeliveryProfile as updateDeliveryProfileRecord,
+  updateDeliveryStatus as updateDeliveryStatusRecord,
   type DeliveryProfileUpdate,
 } from "./delivery.repository";
 
@@ -66,6 +67,7 @@ const getAvailableOrders = async (deliveryPartnerId: string) => {
     availabilityStatus: profile.availability_status,
     availableOrders: availableOrders.map((order) => ({
       orderId: order.order_id,
+      orderStatus: order.order_status,
       restaurantName: order.restaurant_name,
       restaurantAddress: order.restaurant_address,
       customerName: order.customer_name,
@@ -159,6 +161,37 @@ const rejectOrder = async (deliveryPartnerId: string, orderId: string) => {
   }
 };
 
+const updateDeliveryStatus = async (
+  deliveryPartnerId: string,
+  orderId: string,
+  status: "picked_up" | "delivered"
+) => {
+  const result = await updateDeliveryStatusRecord(
+    deliveryPartnerId,
+    orderId,
+    status
+  );
+
+  switch (result.kind) {
+    case "updated":
+      return result;
+    case "profile-not-found":
+      return null;
+    case "unavailable":
+      throw new DeliveryServiceError("Active delivery not found");
+    case "invalid-transition":
+      throw new DeliveryServiceError(
+        status === "picked_up"
+          ? "Accept the delivery before marking it picked up"
+          : "Mark the order picked up before marking it delivered"
+      );
+    case "restaurant-not-ready":
+      throw new DeliveryServiceError(
+        "Wait until the restaurant marks the order ready for pickup"
+      );
+  }
+};
+
 let deliveryOfferWorkerStarted = false;
 
 export const startDeliveryOfferWorker = () => {
@@ -191,4 +224,5 @@ export default {
   updateAvailability,
   acceptOrder,
   rejectOrder,
+  updateDeliveryStatus,
 };

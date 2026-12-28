@@ -40,6 +40,7 @@ export interface DeliveryProfileUpdate {
 
 export interface AvailableOrderRow {
   order_id: string;
+  order_status: "accepted" | "preparing" | "ready";
   restaurant_name: string;
   restaurant_address: string;
   customer_name: string;
@@ -75,11 +76,18 @@ export const createDeliveryOffersForOrder = async (
          WHERE active.delivery_partner_id = dp.user_id
            AND active.status IN ('assigned', 'accepted', 'picked_up')
        )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM delivery_assignments rejected
+         WHERE rejected.order_id = $1
+           AND rejected.delivery_partner_id = dp.user_id
+           AND rejected.status = 'rejected'
+       )
        AND EXISTS (
          SELECT 1
          FROM orders
          WHERE id = $1
-           AND status = 'ready'
+           AND status IN ('accepted', 'preparing', 'ready')
        )
        AND NOT EXISTS (
          SELECT 1
@@ -100,6 +108,12 @@ export const createDeliveryOffersForOrder = async (
          FROM delivery_assignments active_order
          WHERE active_order.order_id = $1
            AND active_order.status IN ('assigned', 'accepted', 'picked_up')
+       )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM delivery_assignments completed_delivery
+         WHERE completed_delivery.order_id = $1
+           AND completed_delivery.status = 'delivered'
        )`,
     [orderId]
   );
@@ -111,15 +125,21 @@ export const processDeliveryOfferCycle = async () => {
   try {
     await client.query("BEGIN");
 
-    const readyOrders = await client.query<{ id: string }>(
+    const eligibleOrders = await client.query<{ id: string }>(
       `SELECT o.id
        FROM orders o
-       WHERE o.status = 'ready'
+       WHERE o.status IN ('accepted', 'preparing', 'ready')
          AND NOT EXISTS (
            SELECT 1
            FROM delivery_assignments active_order
            WHERE active_order.order_id = o.id
              AND active_order.status IN ('assigned', 'accepted', 'picked_up')
+         )
+         AND NOT EXISTS (
+           SELECT 1
+           FROM delivery_assignments completed_delivery
+           WHERE completed_delivery.order_id = o.id
+             AND completed_delivery.status = 'delivered'
          )
          AND NOT EXISTS (
            SELECT 1
@@ -140,7 +160,7 @@ export const processDeliveryOfferCycle = async () => {
        FOR UPDATE OF o SKIP LOCKED`
     );
 
-    for (const order of readyOrders.rows) {
+    for (const order of eligibleOrders.rows) {
       await createDeliveryOffersForOrder(client, order.id);
     }
 
@@ -221,7 +241,6 @@ export const findActiveDelivery = async (
      INNER JOIN restaurants r ON r.id = o.restaurant_id
      WHERE da.delivery_partner_id = $1
        AND da.status IN ('assigned', 'accepted', 'picked_up')
-       AND o.status <> 'delivered'
      ORDER BY da.assigned_at DESC, da.id DESC
      LIMIT 1`,
     [deliveryPartnerId]
@@ -357,6 +376,7 @@ export const findAvailableOrders = async (
   const result = await pool.query<AvailableOrderRow>(
     `SELECT
        o.id::text AS order_id,
+       o.status AS order_status,
        r.name AS restaurant_name,
        r.address AS restaurant_address,
        customer.name AS customer_name,
@@ -382,12 +402,18 @@ export const findAvailableOrders = async (
        FROM order_items oi
        WHERE oi.order_id = o.id
      ) order_items ON TRUE
-     WHERE o.status = 'ready'
+     WHERE o.status IN ('accepted', 'preparing', 'ready')
        AND NOT EXISTS (
          SELECT 1
          FROM delivery_assignments active
          WHERE active.delivery_partner_id = $1
            AND active.status IN ('assigned', 'accepted', 'picked_up')
+       )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM delivery_assignments completed_delivery
+         WHERE completed_delivery.order_id = o.id
+           AND completed_delivery.status = 'delivered'
        )
      ORDER BY o.created_at ASC, o.id
      LIMIT 50`,
@@ -404,6 +430,97 @@ export type AcceptDeliveryResult =
 export type RejectDeliveryResult =
   | { kind: "rejected" }
   | { kind: "profile-not-found" | "unavailable" };
+
+export type UpdateDeliveryStatusResult =
+  | { kind: "updated"; status: "picked_up" | "delivered" }
+  | {
+      kind:
+        | "profile-not-found"
+        | "unavailable"
+        | "invalid-transition"
+        | "restaurant-not-ready";
+    };
+
+export const updateDeliveryStatus = async (
+  deliveryPartnerId: string,
+  orderId: string,
+  status: "picked_up" | "delivered"
+): Promise<UpdateDeliveryStatusResult> => {
+  const client = await pool.connect();
+  let transactionStarted = false;
+
+  try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    const profile = await client.query(
+      `SELECT user_id
+       FROM delivery_partner_profiles
+       WHERE user_id = $1
+       FOR UPDATE`,
+      [deliveryPartnerId]
+    );
+
+    if (!profile.rows[0]) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return { kind: "profile-not-found" };
+    }
+
+    const assignment = await client.query<{
+      id: string;
+      status: string;
+      order_status: string;
+    }>(
+      `SELECT da.id, da.status, o.status AS order_status
+       FROM delivery_assignments da
+       INNER JOIN orders o ON o.id = da.order_id
+       WHERE da.order_id = $1
+         AND da.delivery_partner_id = $2
+         AND da.status IN ('accepted', 'picked_up')
+       FOR UPDATE OF da, o`,
+      [orderId, deliveryPartnerId]
+    );
+    const current = assignment.rows[0];
+
+    if (!current) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return { kind: "unavailable" };
+    }
+
+    const expectedCurrentStatus =
+      status === "picked_up" ? "accepted" : "picked_up";
+    if (current.status !== expectedCurrentStatus) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return { kind: "invalid-transition" };
+    }
+
+    if (status === "picked_up" && current.order_status !== "ready") {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return { kind: "restaurant-not-ready" };
+    }
+
+    const updated = await client.query<{ status: "picked_up" | "delivered" }>(
+      `UPDATE delivery_assignments
+       SET status = $1
+       WHERE id = $2
+       RETURNING status`,
+      [status, current.id]
+    );
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+    return { kind: "updated", status: updated.rows[0].status };
+  } catch (error) {
+    if (transactionStarted) await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
 
 export const acceptAvailableOrder = async (
   deliveryPartnerId: string,
@@ -453,7 +570,7 @@ export const acceptAvailableOrder = async (
       `SELECT id
        FROM orders
        WHERE id = $1
-         AND status = 'ready'
+         AND status IN ('accepted', 'preparing', 'ready')
        FOR UPDATE`,
       [orderId]
     );
@@ -468,7 +585,7 @@ export const acceptAvailableOrder = async (
        FROM delivery_assignments
        WHERE order_id = $1
          AND delivery_partner_id IS NOT NULL
-         AND status IN ('assigned', 'accepted', 'picked_up')
+         AND status IN ('assigned', 'accepted', 'picked_up', 'delivered')
        LIMIT 1
        FOR UPDATE`,
       [orderId]
@@ -513,18 +630,6 @@ export const acceptAvailableOrder = async (
       [orderId, assignmentId]
     );
 
-    await client.query(
-      `UPDATE orders
-       SET status = 'out_for_delivery'
-       WHERE id = $1`,
-      [orderId]
-    );
-    await client.query(
-      `INSERT INTO order_status_history (order_id, status, changed_by)
-       VALUES ($1, 'out_for_delivery', $2)`,
-      [orderId, deliveryPartnerId]
-    );
-
     await client.query("COMMIT");
     return { kind: "accepted", assignmentId };
   } catch (error) {
@@ -561,7 +666,7 @@ export const rejectAvailableOrder = async (
       `SELECT id
        FROM orders
        WHERE id = $1
-         AND status = 'ready'
+         AND status IN ('accepted', 'preparing', 'ready')
        FOR UPDATE`,
       [orderId]
     );

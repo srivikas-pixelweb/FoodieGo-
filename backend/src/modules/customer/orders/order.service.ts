@@ -7,11 +7,28 @@ import {
   insertOrderItems,
   removeOrderedCartItems,
   findCustomerOrders,
+  findCustomerOrderTracking,
   findOrderById,
   cancelCustomerOrder,
 } from "./order.repository";
 
 import { CreateOrderInput } from "./order.types";
+
+const getCustomerOverallStatus = (
+  restaurantStatus: string,
+  deliveryStatus: string | null
+) => {
+  if (restaurantStatus === "rejected" || restaurantStatus === "cancelled") {
+    return restaurantStatus;
+  }
+  if (deliveryStatus === "delivered") {
+    return "delivered";
+  }
+  if (deliveryStatus === "picked_up") {
+    return "out_for_delivery";
+  }
+  return restaurantStatus;
+};
 
 // CREATE ORDER
 export const createOrderService = async (
@@ -134,7 +151,44 @@ export const createOrderService = async (
 export const getMyOrdersService = async (
   customerId: string
 ) => {
-  return await findCustomerOrders(customerId);
+  const orders = await findCustomerOrders(customerId);
+
+  return orders.map(({ delivery_status, ...order }) => ({
+    ...order,
+    status: getCustomerOverallStatus(order.status, delivery_status),
+  }));
+};
+
+export const getCustomerOrderTrackingService = async (
+  orderId: string,
+  customerId: string
+) => {
+  const order = await findCustomerOrderTracking(orderId, customerId);
+
+  if (!order) {
+    return null;
+  }
+
+  return {
+    orderId: order.id,
+    createdAt: order.created_at,
+    totalAmount: order.total_amount,
+    restaurantName: order.restaurant_name,
+    restaurantStatus: order.status,
+    overallStatus: getCustomerOverallStatus(
+      order.status,
+      order.delivery_status
+    ),
+    deliveryStatus: order.delivery_status,
+    deliveryPartner:
+      order.delivery_partner_name === null
+        ? null
+        : {
+            name: order.delivery_partner_name,
+            phone: order.delivery_partner_phone,
+          },
+    items: order.items,
+  };
 };
 
 // GET ORDER DETAILS

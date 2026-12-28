@@ -144,18 +144,108 @@ export const removeOrderedCartItems = async (
   );
 };
 
+export interface CustomerOrderRow {
+  id: string;
+  customer_id: string;
+  restaurant_id: string;
+  address_id: string;
+  total_amount: string;
+  status: string;
+  created_at: Date;
+  restaurant_name: string;
+  delivery_status: "assigned" | "accepted" | "picked_up" | "delivered" | null;
+}
+
 // GET CUSTOMER ORDERS
-export const findCustomerOrders = async (customerId: string) => {
-  const result = await pool.query(
-    `SELECT o.*, r.name AS restaurant_name
+export const findCustomerOrders = async (
+  customerId: string
+): Promise<CustomerOrderRow[]> => {
+  const result = await pool.query<CustomerOrderRow>(
+    `SELECT
+       o.*,
+       r.name AS restaurant_name,
+       delivery.status AS delivery_status
      FROM orders o
      INNER JOIN restaurants r ON r.id = o.restaurant_id
+     LEFT JOIN LATERAL (
+       SELECT da.status
+       FROM delivery_assignments da
+       WHERE da.order_id = o.id
+         AND da.status IN ('assigned', 'accepted', 'picked_up', 'delivered')
+       ORDER BY da.assigned_at DESC, da.id DESC
+       LIMIT 1
+     ) delivery ON TRUE
      WHERE o.customer_id = $1
      ORDER BY o.created_at DESC`,
     [customerId]
   );
 
   return result.rows;
+};
+
+export interface CustomerOrderTrackingRow {
+  id: string;
+  created_at: Date;
+  total_amount: string;
+  status: string;
+  restaurant_name: string;
+  delivery_status: "assigned" | "accepted" | "picked_up" | "delivered" | null;
+  delivery_partner_name: string | null;
+  delivery_partner_phone: string | null;
+  items: {
+    name: string;
+    quantity: number;
+    price: number | string;
+  }[];
+}
+
+export const findCustomerOrderTracking = async (
+  orderId: string,
+  customerId: string
+): Promise<CustomerOrderTrackingRow | null> => {
+  const result = await pool.query<CustomerOrderTrackingRow>(
+    `SELECT
+       o.id,
+       o.created_at,
+       o.total_amount,
+       o.status,
+       r.name AS restaurant_name,
+       delivery.status AS delivery_status,
+       delivery.partner_name AS delivery_partner_name,
+       delivery.partner_phone AS delivery_partner_phone,
+       COALESCE(order_items.items, '[]'::json) AS items
+     FROM orders o
+     INNER JOIN restaurants r ON r.id = o.restaurant_id
+     LEFT JOIN LATERAL (
+       SELECT
+         da.status,
+         partner.name AS partner_name,
+         partner.phone AS partner_phone
+       FROM delivery_assignments da
+       LEFT JOIN users partner ON partner.id = da.delivery_partner_id
+       WHERE da.order_id = o.id
+         AND da.status IN ('assigned', 'accepted', 'picked_up', 'delivered')
+       ORDER BY da.assigned_at DESC, da.id DESC
+       LIMIT 1
+     ) delivery ON TRUE
+     LEFT JOIN LATERAL (
+       SELECT json_agg(
+         json_build_object(
+           'name', oi.food_name,
+           'quantity', oi.quantity,
+           'price', oi.price
+         )
+         ORDER BY oi.id
+       ) AS items
+       FROM order_items oi
+       WHERE oi.order_id = o.id
+     ) order_items ON TRUE
+     WHERE o.id = $1
+       AND o.customer_id = $2`,
+    [orderId, customerId]
+  );
+
+  return result.rows[0] ?? null;
 };
 
 // GET SINGLE ORDER

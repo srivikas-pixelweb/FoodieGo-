@@ -3,11 +3,12 @@ import { Request, Response } from "express";
 import {
   createOrderService,
   getMyOrdersService,
+  getCustomerOrderTrackingService,
   getOrderDetailsService,
   cancelOrderService,
 } from "./order.service";
 
-import { createOrderSchema } from "./order.validation";
+import { createOrderSchema, orderIdSchema } from "./order.validation";
 
 const getErrorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "An unexpected error occurred";
@@ -117,6 +118,50 @@ export const getOrderDetails = async (
 
   } catch (error: unknown) {
     return res.status(404).json({
+      success: false,
+      message: getErrorMessage(error),
+    });
+  }
+};
+
+export const getOrderTracking = async (
+  req: Request,
+  res: Response
+) => {
+  if (!req.userId) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+  }
+
+  const validation = orderIdSchema.safeParse(req.params.id);
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid order id",
+    });
+  }
+
+  try {
+    const result = await getCustomerOrderTrackingService(
+      validation.data,
+      req.userId
+    );
+
+    if (!result) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error: unknown) {
+    return res.status(500).json({
       success: false,
       message: getErrorMessage(error),
     });

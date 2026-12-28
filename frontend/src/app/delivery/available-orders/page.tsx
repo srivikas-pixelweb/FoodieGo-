@@ -184,7 +184,8 @@ export default function AvailableOrdersPage() {
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Available Orders</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Review ready orders and accept one delivery at a time.
+          Review restaurant-accepted orders, including those still being
+          prepared.
         </p>
       </header>
 
@@ -227,100 +228,121 @@ export default function AvailableOrdersPage() {
         </div>
       ) : error && !availabilityStatus ? null : availabilityStatus !== "online" ? (
         <div className="flex min-h-48 items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
-          Go online to see orders ready for pickup.
+          Go online to see available delivery orders.
         </div>
       ) : orders.length === 0 ? (
         <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center">
           <h2 className="font-semibold text-gray-900">No orders available</h2>
           <p className="mt-1 text-sm text-gray-500">
-            New ready orders will appear here.
+            New restaurant-accepted orders will appear here.
           </p>
         </div>
       ) : (
         <div className="grid items-stretch gap-4 lg:grid-cols-2">
-          {orders.map((order) => (
-            <article
-              key={order.orderId}
-              className="flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
-                    Ready for pickup
-                  </p>
-                  <h2 className="mt-1 break-words text-sm font-bold text-gray-900 [overflow-wrap:anywhere]">
-                    Order {order.orderId}
-                  </h2>
-                </div>
-                <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">
-                  Ready
-                </span>
-              </div>
+          {orders.map((order) => {
+            const statusLabel =
+              order.orderStatus === "accepted"
+                ? "Accepted"
+                : order.orderStatus === "preparing"
+                  ? "Preparing"
+                  : "Ready";
+            const statusDescription =
+              order.orderStatus === "accepted"
+                ? "Accepted by restaurant"
+                : order.orderStatus === "preparing"
+                  ? "Restaurant is preparing this order"
+                  : "Ready for pickup";
 
-              <dl className="mt-4 min-w-0 space-y-4 text-sm">
-                <div className="min-w-0">
-                  <dt className="text-xs font-medium text-gray-500">
-                    Restaurant pickup
-                  </dt>
-                  <dd className="mt-1 break-words font-semibold text-gray-900 [overflow-wrap:anywhere]">
-                    {order.restaurantName}
-                  </dd>
-                  <dd className="break-words text-gray-600 [overflow-wrap:anywhere]">
-                    {order.restaurantAddress}
-                  </dd>
-                </div>
-
-                <div className="min-w-0">
-                  <dt className="text-xs font-medium text-gray-500">
-                    Customer drop-off
-                  </dt>
-                  <dd className="mt-1 break-words font-semibold text-gray-900 [overflow-wrap:anywhere]">
-                    {order.customerName}
-                  </dd>
-                  <dd className="break-words text-gray-600 [overflow-wrap:anywhere]">
-                    {order.deliveryAddress}, {order.deliveryCity}{" "}
-                    {order.deliveryPincode}
-                  </dd>
+            return (
+              <article
+                key={order.orderId}
+                className="flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+                      {statusDescription}
+                    </p>
+                    <h2 className="mt-1 break-words text-sm font-bold text-gray-900 [overflow-wrap:anywhere]">
+                      Order {order.orderId}
+                    </h2>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      order.orderStatus === "ready"
+                        ? "bg-green-100 text-green-800"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {statusLabel}
+                  </span>
                 </div>
 
-                <div className="min-w-0">
-                  <dt className="text-xs font-medium text-gray-500">Items</dt>
-                  <dd className="mt-1 break-words text-gray-700 [overflow-wrap:anywhere]">
-                    {order.items.length
-                      ? order.items
-                          .map((item) => `${item.quantity} × ${item.name}`)
-                          .join(", ")
-                      : "Order details unavailable"}
-                  </dd>
-                </div>
-              </dl>
+                <dl className="mt-4 min-w-0 space-y-4 text-sm">
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium text-gray-500">
+                      Restaurant pickup
+                    </dt>
+                    <dd className="mt-1 break-words font-semibold text-gray-900 [overflow-wrap:anywhere]">
+                      {order.restaurantName}
+                    </dd>
+                    <dd className="break-words text-gray-600 [overflow-wrap:anywhere]">
+                      {order.restaurantAddress}
+                    </dd>
+                  </div>
 
-              <div className="mt-auto pt-5">
-                <button
-                  type="button"
-                  onClick={() => void handleAcceptOrder(order)}
-                  disabled={respondingOrderId !== null}
-                  className="w-full rounded-lg bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {respondingOrderId === order.orderId &&
-                  respondingAction === "accept"
-                    ? "Accepting…"
-                    : "Accept delivery"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleRejectOrder(order)}
-                  disabled={respondingOrderId !== null}
-                  className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {respondingOrderId === order.orderId &&
-                  respondingAction === "reject"
-                    ? "Rejecting…"
-                    : "Reject request"}
-                </button>
-              </div>
-            </article>
-          ))}
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium text-gray-500">
+                      Customer drop-off
+                    </dt>
+                    <dd className="mt-1 break-words font-semibold text-gray-900 [overflow-wrap:anywhere]">
+                      {order.customerName}
+                    </dd>
+                    <dd className="break-words text-gray-600 [overflow-wrap:anywhere]">
+                      {order.deliveryAddress}, {order.deliveryCity}{" "}
+                      {order.deliveryPincode}
+                    </dd>
+                  </div>
+
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium text-gray-500">Items</dt>
+                    <dd className="mt-1 break-words text-gray-700 [overflow-wrap:anywhere]">
+                      {order.items.length
+                        ? order.items
+                            .map((item) => `${item.quantity} × ${item.name}`)
+                            .join(", ")
+                        : "Order details unavailable"}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-auto pt-5">
+                  <button
+                    type="button"
+                    onClick={() => void handleAcceptOrder(order)}
+                    disabled={respondingOrderId !== null}
+                    className="w-full rounded-lg bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {respondingOrderId === order.orderId &&
+                    respondingAction === "accept"
+                      ? "Accepting…"
+                      : "Accept delivery"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleRejectOrder(order)}
+                    disabled={respondingOrderId !== null}
+                    className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {respondingOrderId === order.orderId &&
+                    respondingAction === "reject"
+                      ? "Rejecting…"
+                      : "Reject request"}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </div>

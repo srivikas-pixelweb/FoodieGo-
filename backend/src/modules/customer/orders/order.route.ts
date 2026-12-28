@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   createOrder,
   getMyOrders,
+  getOrderTracking,
   getOrderDetails,
   cancelOrder,
 } from "./order.controller";
@@ -34,6 +35,7 @@ router.use((req, res, next) => {
 
 router.post("/", validate(createOrderSchema), createOrder);
 router.get("/", getMyOrders);
+router.get("/:id/tracking", getOrderTracking);
 router.get("/:id", getOrderDetails);
 router.patch("/:id/cancel", cancelOrder);
 
