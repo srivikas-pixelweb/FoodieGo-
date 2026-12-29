@@ -286,7 +286,11 @@ export const updateManagerOrderStatus = async (
     );
 
     if (updatedOrder.status === "accepted" || updatedOrder.status === "ready") {
-      await createDeliveryOffersForOrder(client, updatedOrder.id);
+      await createDeliveryOffersForOrder(
+        client,
+        updatedOrder.id,
+        managerId
+      );
     }
 
     await client.query("COMMIT");
