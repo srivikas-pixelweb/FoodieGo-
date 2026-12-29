@@ -53,11 +53,11 @@ export interface AvailableOrderRow {
 
 export const createDeliveryOffersForOrder = async (
   client: PoolClient,
-  orderId: string
+  orderId: string,
+  assignedBy: string
 ) => {
   await client.query(
-    `UPDATE delivery_assignments
-     SET status = 'expired'
+    `DELETE FROM delivery_assignments
      WHERE order_id = $1
        AND status = 'offered'
        AND expires_at <= NOW()`,
@@ -66,8 +66,8 @@ export const createDeliveryOffersForOrder = async (
 
   await client.query(
     `INSERT INTO delivery_assignments
-       (order_id, delivery_partner_id, status, expires_at)
-     SELECT $1, dp.user_id, 'offered', NOW() + INTERVAL '30 seconds'
+       (order_id, assigned_by, delivery_partner_id, status, expires_at)
+     SELECT $1, $2, dp.user_id, 'offered', NOW() + INTERVAL '30 seconds'
      FROM delivery_partner_profiles dp
      WHERE dp.availability_status = 'online'
        AND NOT EXISTS (
@@ -115,7 +115,7 @@ export const createDeliveryOffersForOrder = async (
          WHERE completed_delivery.order_id = $1
            AND completed_delivery.status = 'delivered'
        )`,
-    [orderId]
+    [orderId, assignedBy]
   );
 };
 
@@ -125,9 +125,21 @@ export const processDeliveryOfferCycle = async () => {
   try {
     await client.query("BEGIN");
 
-    const eligibleOrders = await client.query<{ id: string }>(
-      `SELECT o.id
+    const eligibleOrders = await client.query<{
+      id: string;
+      assigned_by: string;
+    }>(
+      `SELECT o.id, assignment_manager.assigned_by
        FROM orders o
+       INNER JOIN LATERAL (
+         SELECT osh.changed_by AS assigned_by
+         FROM order_status_history osh
+         WHERE osh.order_id = o.id
+           AND osh.status IN ('accepted', 'ready')
+           AND osh.changed_by IS NOT NULL
+         ORDER BY osh.created_at DESC
+         LIMIT 1
+       ) assignment_manager ON TRUE
        WHERE o.status IN ('accepted', 'preparing', 'ready')
          AND NOT EXISTS (
            SELECT 1
@@ -161,7 +173,11 @@ export const processDeliveryOfferCycle = async () => {
     );
 
     for (const order of eligibleOrders.rows) {
-      await createDeliveryOffersForOrder(client, order.id);
+      await createDeliveryOffersForOrder(
+        client,
+        order.id,
+        order.assigned_by
+      );
     }
 
     await client.query("COMMIT");
@@ -622,8 +638,7 @@ export const acceptAvailableOrder = async (
     const assignmentId = assignmentResult.rows[0].id;
 
     await client.query(
-      `UPDATE delivery_assignments
-       SET status = 'expired'
+      `DELETE FROM delivery_assignments
        WHERE order_id = $1
          AND status = 'offered'
          AND id <> $2`,
