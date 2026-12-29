@@ -10,11 +10,14 @@ import {
   Clock3,
   PackageCheck,
   Phone,
+  Star,
   Store,
   Truck,
 } from "lucide-react";
 import LoginPrompt from "@/components/common/LoginPrompt";
+import OrderReviewForm from "@/features/customer/components/OrderReviewForm";
 import {
+  type CustomerOrderReview,
   getCustomerOrderTracking,
   type CustomerOrderTracking,
 } from "@/services/order.service";
@@ -118,6 +121,43 @@ function StatusTimeline({
         })}
       </ol>
     </section>
+  );
+}
+
+function ReviewRating({
+  label,
+  rating,
+  comment,
+}: {
+  label: string;
+  rating: number | null;
+  comment: string | null;
+}) {
+  return (
+    <div>
+      <p className="text-sm font-semibold text-gray-800">{label}</p>
+      {rating === null ? (
+        <p className="mt-2 text-sm text-gray-500">Not rated</p>
+      ) : (
+        <div
+          className="mt-2 flex items-center gap-1 text-amber-500"
+          aria-label={`${rating} out of 5 stars`}
+        >
+          {[1, 2, 3, 4, 5].map((star) => (
+            <Star
+              key={star}
+              size={17}
+              aria-hidden="true"
+              fill={star <= rating ? "currentColor" : "none"}
+            />
+          ))}
+          <span className="ml-1 text-sm font-semibold text-gray-700">
+            {rating}/5
+          </span>
+        </div>
+      )}
+      {comment && <p className="mt-2 text-sm text-gray-600">{comment}</p>}
+    </div>
   );
 }
 
@@ -379,6 +419,41 @@ export default function OrderTrackingPage() {
                 </span>
               </div>
             </section>
+
+            {order.overallStatus === "delivered" &&
+              (order.review ? (
+                <section className="rounded-2xl border border-[#EAE6E3] bg-white p-5 sm:p-6">
+                  <h2 className="text-lg font-bold text-[#222222]">
+                    Your review
+                  </h2>
+                  <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                    <ReviewRating
+                      label={order.restaurantName}
+                      rating={order.review.restaurantRating}
+                      comment={order.review.restaurantComment}
+                    />
+                    <ReviewRating
+                      label={order.deliveryPartner?.name ?? "Delivery partner"}
+                      rating={order.review.deliveryRating}
+                      comment={order.review.deliveryComment}
+                    />
+                  </div>
+                </section>
+              ) : (
+                <OrderReviewForm
+                  orderId={order.orderId}
+                  restaurantName={order.restaurantName}
+                  deliveryPartnerName={
+                    order.deliveryPartner?.name ?? "your delivery partner"
+                  }
+                  onSubmitted={(review: CustomerOrderReview) => {
+                    setOrder((current) =>
+                      current ? { ...current, review } : current
+                    );
+                  }}
+                />
+              ))}
+
             <p className="flex items-center justify-center gap-2 text-center text-xs text-gray-500">
               <Clock3 size={14} aria-hidden="true" />
               Status refreshes automatically every 5 seconds.

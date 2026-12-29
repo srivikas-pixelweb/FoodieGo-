@@ -6,6 +6,7 @@ import {
   getOrderTracking,
   getOrderDetails,
   cancelOrder,
+  createOrderReview,
 } from "./order.controller";
 
 import {
@@ -14,7 +15,10 @@ import {
 
 import validate from "../../../middleware/validate";
 
-import { createOrderSchema } from "./order.validation";
+import {
+  createOrderReviewSchema,
+  createOrderSchema,
+} from "./order.validation";
 
 const router = Router();
 
@@ -36,6 +40,11 @@ router.use((req, res, next) => {
 router.post("/", validate(createOrderSchema), createOrder);
 router.get("/", getMyOrders);
 router.get("/:id/tracking", getOrderTracking);
+router.post(
+  "/:id/review",
+  validate(createOrderReviewSchema),
+  createOrderReview
+);
 router.get("/:id", getOrderDetails);
 router.patch("/:id/cancel", cancelOrder);
 

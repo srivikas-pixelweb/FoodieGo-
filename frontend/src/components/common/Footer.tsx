@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { UtensilsCrossed } from "lucide-react";
 
 export default function Footer() {
   return (
@@ -8,11 +7,15 @@ export default function Footer() {
         {/* Brand */}
         <div className="flex flex-col gap-3">
           <Link href="/" className="inline-flex items-center gap-2.5 w-fit">
-            <span className="w-9 h-9 rounded-xl bg-[#FF6B00] text-[#222222] flex items-center justify-center">
-              <UtensilsCrossed size={20} strokeWidth={2.2} aria-hidden="true" />
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#E85D00] bg-white p-1">
+              <img
+                src="/images/foodiego-delivery-rider.png"
+                alt=""
+                className="h-full w-full object-contain"
+              />
             </span>
-            <span className="text-[20px] font-bold tracking-tight text-[#222222]">
-              FoodieGo
+            <span className="text-[22px] font-bold tracking-tight text-[#222222]">
+              Foodie<span className="text-[#E85D00]">Go</span>
             </span>
           </Link>
           <p className="text-[13px] leading-5 text-[#5A5552] max-w-[260px]">

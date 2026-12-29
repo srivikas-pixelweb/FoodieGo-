@@ -4,6 +4,7 @@ import {
   findAvailableOrders as findAvailableOrdersRecord,
   findDashboardSummary,
   findDeliveryProfile as findDeliveryProfileRecord,
+  findRecentDeliveryReviews,
   findRecentCompletedTrips,
   processDeliveryOfferCycle,
   rejectAvailableOrder as rejectAvailableOrderRecord,
@@ -27,14 +28,18 @@ const getDashboard = async (deliveryPartnerId: string) => {
     return null;
   }
 
-  const [trips, activeDelivery] = await Promise.all([
+  const [trips, activeDelivery, reviews] = await Promise.all([
     findRecentCompletedTrips(deliveryPartnerId),
     findActiveDelivery(deliveryPartnerId),
+    findRecentDeliveryReviews(deliveryPartnerId),
   ]);
 
   return {
     completedDeliveries: summary.completed_deliveries,
     availabilityStatus: summary.availability_status,
+    ratingAverage:
+      summary.average_rating === null ? null : Number(summary.average_rating),
+    ratingCount: Number(summary.rating_count),
     activeDelivery: activeDelivery
       ? {
           orderId: activeDelivery.order_id,
@@ -47,6 +52,15 @@ const getDashboard = async (deliveryPartnerId: string) => {
       orderId: trip.order_id,
       restaurant: trip.restaurant_name,
       status: "delivered" as const,
+    })),
+    recentReviews: reviews.map((review) => ({
+      id: review.id,
+      orderId: review.order_id,
+      restaurant: review.restaurant_name,
+      customer: review.customer_name,
+      rating: review.rating,
+      comment: review.comment,
+      createdAt: review.created_at,
     })),
   };
 };

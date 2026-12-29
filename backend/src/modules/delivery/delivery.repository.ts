@@ -6,6 +6,18 @@ export type DeliveryAvailability = "online" | "offline" | "busy";
 export interface DeliveryDashboardSummaryRow {
   completed_deliveries: number;
   availability_status: DeliveryAvailability;
+  average_rating: string | null;
+  rating_count: string;
+}
+
+export interface RecentDeliveryReviewRow {
+  id: string;
+  order_id: string;
+  restaurant_name: string;
+  customer_name: string;
+  rating: number;
+  comment: string | null;
+  created_at: Date;
 }
 
 export interface RecentDeliveryTripRow {
@@ -180,7 +192,19 @@ export const findDashboardSummary = async (
     `SELECT
        (COUNT(DISTINCT da.order_id)
          FILTER (WHERE da.status = 'delivered'))::int AS completed_deliveries,
-       COALESCE(dp.availability_status, 'offline') AS availability_status
+       COALESCE(dp.availability_status, 'offline') AS availability_status,
+       (
+         SELECT ROUND(AVG(review.delivery_rating)::numeric, 1)
+         FROM reviews review
+         WHERE review.delivery_partner_id = dp.user_id
+           AND review.delivery_rating IS NOT NULL
+       ) AS average_rating,
+       (
+         SELECT COUNT(*)
+         FROM reviews review
+         WHERE review.delivery_partner_id = dp.user_id
+           AND review.delivery_rating IS NOT NULL
+       ) AS rating_count
      FROM delivery_partner_profiles dp
      LEFT JOIN delivery_assignments da
        ON da.delivery_partner_id = dp.user_id
@@ -190,6 +214,32 @@ export const findDashboardSummary = async (
   );
 
   return result.rows[0] ?? null;
+};
+
+export const findRecentDeliveryReviews = async (
+  deliveryPartnerId: string
+): Promise<RecentDeliveryReviewRow[]> => {
+  const result = await pool.query<RecentDeliveryReviewRow>(
+    `SELECT review.id,
+            review.order_id::text AS order_id,
+            restaurant.name AS restaurant_name,
+            customer.name AS customer_name,
+            review.delivery_rating AS rating,
+            review.delivery_comment AS comment,
+            review.created_at
+     FROM reviews review
+     INNER JOIN restaurants restaurant
+       ON restaurant.id = review.restaurant_id
+     INNER JOIN users customer
+       ON customer.id = review.customer_id
+     WHERE review.delivery_partner_id = $1
+       AND review.delivery_rating IS NOT NULL
+     ORDER BY review.created_at DESC, review.id DESC
+     LIMIT 5`,
+    [deliveryPartnerId]
+  );
+
+  return result.rows;
 };
 
 export const findRecentCompletedTrips = async (

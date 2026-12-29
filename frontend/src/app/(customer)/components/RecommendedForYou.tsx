@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Check, ShoppingCart, Utensils } from "lucide-react";
-import { useState } from "react";
+import { Check, LoaderCircle, ShoppingCart, Utensils } from "lucide-react";
+import { useCallback, useState } from "react";
 import type { PublicFood } from "@/features/restaurant/services/manager.service";
 import { addToCart } from "@/services/cart.service";
 import LoginPrompt from "@/components/common/LoginPrompt";
@@ -22,6 +22,7 @@ export default function RecommendedForYou({
   const [addingFoodId, setAddingFoodId] = useState<string | null>(null);
   const [cartError, setCartError] = useState<string | null>(null);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+  const closeLoginPrompt = useCallback(() => setShowLoginPrompt(false), []);
 
   const handleAddToCart = async (food: PublicFood) => {
     if (!sessionStorage.getItem("token")) {
@@ -62,9 +63,11 @@ export default function RecommendedForYou({
       </div>
 
       {showLoginPrompt && (
-        <div className="mb-4">
-          <LoginPrompt message="Please log in first to add food to your cart." />
-        </div>
+        <LoginPrompt
+          message="Please log in first to add food to your cart."
+          presentation="modal"
+          onClose={closeLoginPrompt}
+        />
       )}
       {cartError && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">
@@ -78,9 +81,13 @@ export default function RecommendedForYou({
         </p>
       )}
       {loading ? (
-        <p className="rounded-2xl border border-gray-100 bg-white p-6 text-sm text-gray-500">
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-6 text-sm text-gray-500"
+        >
+          <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-orange-200 border-t-orange-700" />
           Loading available food...
-        </p>
+        </div>
       ) : foods.length === 0 ? (
         <p className="rounded-2xl border border-gray-100 bg-white p-6 text-sm text-gray-500">
           {searchQuery
@@ -88,7 +95,7 @@ export default function RecommendedForYou({
             : "No available dishes have been posted yet. Please check back soon."}
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="dashboard-stagger-children grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {foods.map((food) => (
             <article
               key={food.id}
@@ -137,8 +144,12 @@ export default function RecommendedForYou({
                         className="h-6 w-6 rounded-md object-cover"
                       />
                     ) : (
-                      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-orange-100 text-[10px] font-bold text-orange-800">
-                        {food.restaurant_name.slice(0, 1).toUpperCase()}
+                      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-orange-100 text-orange-800">
+                        <LoaderCircle
+                          size={15}
+                          className="animate-spin"
+                          aria-hidden="true"
+                        />
                       </span>
                     )}
                     <span className="truncate">{food.restaurant_name}</span>

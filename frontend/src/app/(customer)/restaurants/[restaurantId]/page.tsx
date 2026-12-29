@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -32,6 +32,7 @@ export default function RestaurantMenuPage() {
   const [addingFoodId, setAddingFoodId] = useState<string | null>(null);
   const [cartError, setCartError] = useState<string | null>(null);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+  const closeLoginPrompt = useCallback(() => setShowLoginPrompt(false), []);
 
   useEffect(() => {
     let active = true;
@@ -210,9 +211,11 @@ export default function RestaurantMenuPage() {
 
             <section className="mt-8">
               {showLoginPrompt && (
-                <div className="mb-4">
-                  <LoginPrompt message="Please log in first to add food to your cart." />
-                </div>
+                <LoginPrompt
+                  message="Please log in first to add food to your cart."
+                  presentation="modal"
+                  onClose={closeLoginPrompt}
+                />
               )}
               {cartError && (
                 <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">

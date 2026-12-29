@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   Banknote,
   ClipboardList,
+  Star,
   Store,
 } from "lucide-react";
 import {
@@ -95,7 +96,7 @@ export default function ManagerDashboardPage() {
         </p>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Today's Orders"
           value={dashboard.stats.todayOrders.toLocaleString()}
@@ -113,6 +114,15 @@ export default function ManagerDashboardPage() {
             maximumFractionDigits: 2,
           })}`}
           icon={<Banknote size={17} />}
+        />
+        <StatCard
+          label={`Customer rating · ${dashboard.rating.count} reviews`}
+          value={
+            dashboard.rating.average === null
+              ? "—"
+              : `${dashboard.rating.average.toFixed(1)} / 5`
+          }
+          icon={<Star size={17} />}
         />
       </section>
 
@@ -171,6 +181,43 @@ export default function ManagerDashboardPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-lg font-bold">Recent Customer Reviews</h2>
+        <div className="space-y-3">
+          {dashboard.recentReviews.length ? (
+            dashboard.recentReviews.map((review) => (
+              <article
+                key={review.id}
+                className="rounded-2xl border border-gray-200 bg-white p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-gray-900">
+                    {review.customer_name}
+                  </p>
+                  <div
+                    className="flex items-center gap-1 text-sm font-semibold text-amber-600"
+                    aria-label={`${review.rating} out of 5 stars`}
+                  >
+                    <Star size={15} fill="currentColor" aria-hidden="true" />
+                    {review.rating}/5
+                  </div>
+                </div>
+                {review.comment && (
+                  <p className="mt-2 text-sm text-gray-600">{review.comment}</p>
+                )}
+                <p className="mt-2 text-xs text-gray-400">
+                  {new Date(review.created_at).toLocaleDateString()}
+                </p>
+              </article>
+            ))
+          ) : (
+            <p className="rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-500">
+              Customer reviews will appear here after delivered orders are rated.
+            </p>
+          )}
         </div>
       </section>
     </ManagerAppShell>

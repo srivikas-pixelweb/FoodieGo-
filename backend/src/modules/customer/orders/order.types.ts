@@ -9,6 +9,13 @@ export interface CreateOrderInput {
   items: OrderItemInput[];
 }
 
+export interface CreateOrderReviewInput {
+  restaurantRating: number;
+  restaurantComment?: string;
+  deliveryRating: number;
+  deliveryComment?: string;
+}
+
 export interface FoodItem {
   id: string;
   name: string;

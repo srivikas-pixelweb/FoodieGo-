@@ -132,7 +132,9 @@ export default function OrdersPage() {
                         href={`/orders/${encodeURIComponent(order.id)}`}
                         className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-orange-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
                       >
-                        Track order
+                        {order.status === "delivered" && !order.has_review
+                          ? "Leave a review"
+                          : "Track order"}
                         <ArrowRight size={15} aria-hidden="true" />
                       </Link>
                     </div>

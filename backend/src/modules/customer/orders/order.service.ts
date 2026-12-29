@@ -10,9 +10,10 @@ import {
   findCustomerOrderTracking,
   findOrderById,
   cancelCustomerOrder,
+  insertCustomerOrderReview,
 } from "./order.repository";
 
-import { CreateOrderInput } from "./order.types";
+import { CreateOrderInput, CreateOrderReviewInput } from "./order.types";
 
 const getCustomerOverallStatus = (
   restaurantStatus: string,
@@ -187,9 +188,25 @@ export const getCustomerOrderTrackingService = async (
             name: order.delivery_partner_name,
             phone: order.delivery_partner_phone,
           },
+    review:
+      order.review_id === null
+        ? null
+        : {
+            restaurantRating: order.review_rating,
+            restaurantComment: order.review_comment,
+            deliveryRating: order.delivery_rating,
+            deliveryComment: order.delivery_comment,
+            createdAt: order.review_created_at,
+          },
     items: order.items,
   };
 };
+
+export const createCustomerOrderReviewService = async (
+  orderId: string,
+  customerId: string,
+  review: CreateOrderReviewInput
+) => insertCustomerOrderReview(orderId, customerId, review);
 
 // GET ORDER DETAILS
 export const getOrderDetailsService = async (

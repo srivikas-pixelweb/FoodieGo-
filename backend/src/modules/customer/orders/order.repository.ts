@@ -154,6 +154,7 @@ export interface CustomerOrderRow {
   created_at: Date;
   restaurant_name: string;
   delivery_status: "assigned" | "accepted" | "picked_up" | "delivered" | null;
+  has_review: boolean;
 }
 
 // GET CUSTOMER ORDERS
@@ -164,7 +165,10 @@ export const findCustomerOrders = async (
     `SELECT
        o.*,
        r.name AS restaurant_name,
-       delivery.status AS delivery_status
+       delivery.status AS delivery_status,
+       EXISTS (
+         SELECT 1 FROM reviews review WHERE review.order_id = o.id
+       ) AS has_review
      FROM orders o
      INNER JOIN restaurants r ON r.id = o.restaurant_id
      LEFT JOIN LATERAL (
@@ -192,6 +196,12 @@ export interface CustomerOrderTrackingRow {
   delivery_status: "assigned" | "accepted" | "picked_up" | "delivered" | null;
   delivery_partner_name: string | null;
   delivery_partner_phone: string | null;
+  review_id: string | null;
+  review_rating: number | null;
+  review_comment: string | null;
+  delivery_rating: number | null;
+  delivery_comment: string | null;
+  review_created_at: Date | null;
   items: {
     name: string;
     quantity: number;
@@ -213,6 +223,12 @@ export const findCustomerOrderTracking = async (
        delivery.status AS delivery_status,
        delivery.partner_name AS delivery_partner_name,
        delivery.partner_phone AS delivery_partner_phone,
+       review.id AS review_id,
+       review.rating AS review_rating,
+       review.comment AS review_comment,
+       review.delivery_rating,
+       review.delivery_comment,
+       review.created_at AS review_created_at,
        COALESCE(order_items.items, '[]'::json) AS items
      FROM orders o
      INNER JOIN restaurants r ON r.id = o.restaurant_id
@@ -240,12 +256,120 @@ export const findCustomerOrderTracking = async (
        FROM order_items oi
        WHERE oi.order_id = o.id
      ) order_items ON TRUE
+     LEFT JOIN reviews review
+       ON review.order_id = o.id
+      AND review.customer_id = o.customer_id
      WHERE o.id = $1
        AND o.customer_id = $2`,
     [orderId, customerId]
   );
 
   return result.rows[0] ?? null;
+};
+
+export interface CustomerOrderReviewRow {
+  id: string;
+  restaurant_rating: number;
+  restaurant_comment: string | null;
+  delivery_rating: number;
+  delivery_comment: string | null;
+  created_at: Date;
+}
+
+export type CreateCustomerOrderReviewResult =
+  | { kind: "created"; review: CustomerOrderReviewRow }
+  | { kind: "not-found" }
+  | { kind: "not-delivered" }
+  | { kind: "already-reviewed" };
+
+export const insertCustomerOrderReview = async (
+  orderId: string,
+  customerId: string,
+  review: {
+    restaurantRating: number;
+    restaurantComment?: string;
+    deliveryRating: number;
+    deliveryComment?: string;
+  }
+): Promise<CreateCustomerOrderReviewResult> => {
+  const inserted = await pool.query<CustomerOrderReviewRow>(
+    `INSERT INTO reviews (
+       order_id,
+       customer_id,
+       restaurant_id,
+       rating,
+       comment,
+       delivery_partner_id,
+       delivery_rating,
+       delivery_comment
+     )
+     SELECT
+       o.id,
+       o.customer_id,
+       o.restaurant_id,
+       $3,
+       NULLIF($4, ''),
+       delivery.delivery_partner_id,
+       $5,
+       NULLIF($6, '')
+     FROM orders o
+     INNER JOIN LATERAL (
+       SELECT da.delivery_partner_id
+       FROM delivery_assignments da
+       WHERE da.order_id = o.id
+         AND da.status = 'delivered'
+         AND da.delivery_partner_id IS NOT NULL
+       ORDER BY da.assigned_at DESC, da.id DESC
+       LIMIT 1
+     ) delivery ON TRUE
+     WHERE o.id = $1
+       AND o.customer_id = $2
+     ON CONFLICT (order_id) DO NOTHING
+     RETURNING
+       id,
+       rating AS restaurant_rating,
+       comment AS restaurant_comment,
+       delivery_rating,
+       delivery_comment,
+       created_at`,
+    [
+      orderId,
+      customerId,
+      review.restaurantRating,
+      review.restaurantComment ?? "",
+      review.deliveryRating,
+      review.deliveryComment ?? "",
+    ]
+  );
+
+  if (inserted.rows[0]) {
+    return { kind: "created", review: inserted.rows[0] };
+  }
+
+  const state = await pool.query<{
+    has_review: boolean;
+    is_delivered: boolean;
+  }>(
+    `SELECT
+       EXISTS (
+         SELECT 1 FROM reviews existing WHERE existing.order_id = o.id
+       ) AS has_review,
+       EXISTS (
+         SELECT 1
+         FROM delivery_assignments da
+         WHERE da.order_id = o.id
+           AND da.status = 'delivered'
+           AND da.delivery_partner_id IS NOT NULL
+       ) AS is_delivered
+     FROM orders o
+     WHERE o.id = $1 AND o.customer_id = $2`,
+    [orderId, customerId]
+  );
+  const orderState = state.rows[0];
+
+  if (!orderState) return { kind: "not-found" };
+  if (orderState.has_review) return { kind: "already-reviewed" };
+  return { kind: "not-delivered" };
 };
 
 // GET SINGLE ORDER

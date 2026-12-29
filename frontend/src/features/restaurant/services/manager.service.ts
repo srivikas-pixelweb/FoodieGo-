@@ -31,6 +31,17 @@ export interface ManagerDashboardData {
     todaySales: number;
   };
   recentOrders: ManagerOrder[];
+  rating: {
+    average: number | null;
+    count: number;
+  };
+  recentReviews: {
+    id: string;
+    customer_name: string;
+    rating: number;
+    comment: string | null;
+    created_at: string;
+  }[];
 }
 
 export interface ManagerOrder {

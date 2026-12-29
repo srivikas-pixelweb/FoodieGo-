@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ExploreAndPopular from "../components/ExploreAndPopular";
 import RecommendedForYou from "../components/RecommendedForYou";
-import LoginPrompt from "@/components/common/LoginPrompt";
 import {
   getApprovedRestaurants,
   getPublicCategories,
@@ -13,24 +12,60 @@ import {
   type PublicRestaurant,
 } from "@/features/restaurant/services/manager.service";
 
+const heroFoodCards = [
+  {
+    name: "Juicy burger",
+    image:
+      "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=85",
+    className: "dashboard-food-card-far-left",
+  },
+  {
+    name: "Fresh pasta",
+    image:
+      "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=600&q=85",
+    className: "dashboard-food-card-mid-left",
+  },
+  {
+    name: "Wood-fired pizza",
+    image:
+      "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=85",
+    className: "dashboard-food-card-mid-right",
+  },
+  {
+    name: "Fresh sushi",
+    image:
+      "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=600&q=85",
+    className: "dashboard-food-card-far-right",
+  },
+  {
+    name: "Colorful salad",
+    image:
+      "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=85",
+    className: "dashboard-food-card-left",
+  },
+  {
+    name: "Fluffy pancakes",
+    image:
+      "https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=600&q=85",
+    className: "dashboard-food-card-right",
+  },
+];
+
 export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [categories, setCategories] = useState<PublicCategory[]>([]);
   const [foods, setFoods] = useState<PublicFood[]>([]);
   const [restaurants, setRestaurants] = useState<PublicRestaurant[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [foodsLoading, setFoodsLoading] = useState(true);
+  const [restaurantsLoading, setRestaurantsLoading] = useState(true);
   const [categoryError, setCategoryError] = useState("");
   const [foodError, setFoodError] = useState("");
   const [restaurantError, setRestaurantError] = useState("");
+  const foodSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!sessionStorage.getItem("token")) {
-      setShowLoginPrompt(true);
-    }
-
     let active = true;
     getPublicCategories()
       .then((data) => {
@@ -58,6 +93,9 @@ export default function Dashboard() {
       })
       .catch(() => {
         if (active) setRestaurantError("Could not load restaurant listings. Please try again later.");
+      })
+      .finally(() => {
+        if (active) setRestaurantsLoading(false);
       });
 
     return () => {
@@ -83,11 +121,23 @@ export default function Dashboard() {
   const activeSearchQuery = searchQuery.trim();
   const isSearching = activeSearchQuery.length > 0;
 
+  const handleSelectCategory = (categoryId: string | null) => {
+    setSelectedCategoryId(categoryId);
+    window.requestAnimationFrame(() => {
+      foodSectionRef.current?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "start",
+      });
+    });
+  };
+
   return (
-    <main className="min-h-screen bg-gray-50 py-10 px-4 sm:px-6 lg:px-8">
+    <main className="customer-dashboard-background min-h-screen py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-14">
         <section
-          className={`grid grid-cols-1 items-center gap-8 rounded-3xl border border-gray-200 bg-white ${
+          className={`dashboard-enter-up grid grid-cols-1 items-center gap-8 rounded-3xl border border-gray-200 bg-white ${
             isSearching ? "p-4 sm:p-5" : "p-8 lg:grid-cols-12"
           }`}
         >
@@ -167,14 +217,25 @@ export default function Dashboard() {
 
           {!isSearching && (
             <div className="lg:col-span-6">
-              <div className="relative h-72 sm:h-80 w-full rounded-3xl overflow-hidden shadow-sm border border-gray-100">
-                <img
-                  src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80"
-                  alt="A selection of dishes from local restaurants"
-                  className="w-full h-full object-cover"
-                />
+              <div className="relative h-72 sm:h-80 w-full rounded-3xl overflow-hidden shadow-sm border border-gray-100 bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100">
+                {heroFoodCards.map((card) => (
+                  <article
+                    key={card.name}
+                    tabIndex={0}
+                    className={`dashboard-food-card ${card.className}`}
+                  >
+                    <img
+                      src={card.image}
+                      alt={card.name}
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-3 pt-8 text-left text-xs font-bold text-white">
+                      {card.name}
+                    </span>
+                  </article>
+                ))}
 
-                <div className="absolute inset-x-4 bottom-4 bg-white/95 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-md flex items-center justify-between gap-3">
+                <div className="dashboard-hero-caption pointer-events-none absolute inset-x-4 bottom-4 z-10 bg-white/95 backdrop-blur-sm rounded-2xl px-4 py-3 shadow-md flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold text-gray-900">
                       Explore local menus
@@ -193,31 +254,38 @@ export default function Dashboard() {
         </section>
 
         {isSearching ? (
-          <RecommendedForYou
-            foods={filteredFoods}
-            loading={foodsLoading}
-            error={foodError}
-            searchQuery={activeSearchQuery}
-          />
-        ) : (
-          <>
-            {showLoginPrompt && (
-              <LoginPrompt message="Please log in first to add food to your cart." />
-            )}
-            <ExploreAndPopular
-              categories={categories}
-              selectedCategoryId={selectedCategoryId}
-              onSelectCategory={setSelectedCategoryId}
-              restaurants={restaurants}
-              loading={categoriesLoading}
-              error={categoryError}
-              restaurantError={restaurantError}
-            />
+          <div className="dashboard-enter-up dashboard-entry-delay-1">
             <RecommendedForYou
               foods={filteredFoods}
               loading={foodsLoading}
               error={foodError}
+              searchQuery={activeSearchQuery}
             />
+          </div>
+        ) : (
+          <>
+            <div className="dashboard-enter-up dashboard-entry-delay-1">
+              <ExploreAndPopular
+                categories={categories}
+                selectedCategoryId={selectedCategoryId}
+                onSelectCategory={handleSelectCategory}
+                restaurants={restaurants}
+                loading={categoriesLoading}
+                restaurantsLoading={restaurantsLoading}
+                error={categoryError}
+                restaurantError={restaurantError}
+              />
+            </div>
+            <div
+              ref={foodSectionRef}
+              className="dashboard-enter-up dashboard-entry-delay-2 scroll-mt-24"
+            >
+              <RecommendedForYou
+                foods={filteredFoods}
+                loading={foodsLoading}
+                error={foodError}
+              />
+            </div>
           </>
         )}
       </div>

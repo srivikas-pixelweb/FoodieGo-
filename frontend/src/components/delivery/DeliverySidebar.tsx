@@ -46,14 +46,17 @@ export default function DeliverySidebar() {
     <aside className="flex w-full min-w-0 flex-col border-b border-gray-200 bg-white px-3 py-3 md:min-h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r md:py-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3 px-2">
-          <div
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-xl"
-            aria-hidden="true"
-          >
-            🍔
-          </div>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#E85D00] bg-white p-1">
+            <img
+              src="/images/foodiego-delivery-rider.png"
+              alt=""
+              className="h-full w-full object-contain"
+            />
+          </span>
           <div>
-            <h2 className="text-base font-bold text-gray-900">FoodieGo</h2>
+            <h2 className="text-lg font-bold text-gray-900">
+              Foodie<span className="text-[#E85D00]">Go</span>
+            </h2>
             <p className="text-xs text-gray-500">Delivery Partner</p>
           </div>
         </div>

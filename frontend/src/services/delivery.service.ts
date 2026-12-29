@@ -3,6 +3,8 @@ import api from "@/lib/api";
 export interface DeliveryDashboard {
   completedDeliveries: number;
   availabilityStatus: "online" | "offline" | "busy";
+  ratingAverage: number | null;
+  ratingCount: number;
   activeDelivery: {
     orderId: string;
     restaurant: string;
@@ -13,6 +15,15 @@ export interface DeliveryDashboard {
     orderId: string;
     restaurant: string;
     status: "delivered";
+  }[];
+  recentReviews: {
+    id: string;
+    orderId: string;
+    restaurant: string;
+    customer: string;
+    rating: number;
+    comment: string | null;
+    createdAt: string;
   }[];
 }
 

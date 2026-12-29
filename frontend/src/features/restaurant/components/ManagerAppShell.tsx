@@ -9,7 +9,6 @@ import {
   Store,
   Tags,
   Utensils,
-  UtensilsCrossed,
 } from "lucide-react";
 import ManagerLogoutButton from "./ManagerLogoutButton";
 import {
@@ -64,11 +63,17 @@ export default function ManagerAppShell({
           href="/owner/dashboard"
           className="flex h-16 items-center gap-2.5 border-b border-gray-100 px-4"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ff6b22] text-white">
-            <UtensilsCrossed size={19} aria-hidden="true" />
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#E85D00] bg-white p-1">
+            <img
+              src="/images/foodiego-delivery-rider.png"
+              alt=""
+              className="h-full w-full object-contain"
+            />
           </span>
           <span>
-            <span className="block text-sm font-extrabold leading-tight">FoodieGo</span>
+            <span className="block text-[15px] font-extrabold leading-tight">
+              Foodie<span className="text-[#E85D00]">Go</span>
+            </span>
             <span className="block text-[11px] text-gray-500">Restaurant Manager</span>
           </span>
         </Link>

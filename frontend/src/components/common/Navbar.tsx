@@ -9,7 +9,6 @@ import {
   ShoppingBag,
   UserCircle,
   X,
-  UtensilsCrossed,
 } from "lucide-react";
 import {
   CART_UPDATED_EVENT,
@@ -99,16 +98,15 @@ export default function Navbar() {
           href="/"
           className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A04100] rounded-xl"
         >
-          <span className="w-10 h-10 rounded-xl bg-[#FF6B00] text-[#222222] flex items-center justify-center">
-            <UtensilsCrossed
-              size={22}
-              strokeWidth={2.2}
-              aria-hidden="true"
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-[#E85D00] bg-white p-1">
+            <img
+              src="/images/foodiego-delivery-rider.png"
+              alt=""
+              className="h-full w-full object-contain"
             />
           </span>
-
-          <span className="text-[22px] font-bold tracking-tight text-[#222222]">
-            FoodieGo
+          <span className="navbar-brand-wordmark text-2xl font-bold tracking-tight text-[#222222]">
+            Foodie<span className="text-[#E85D00]">Go</span>
           </span>
         </Link>
 

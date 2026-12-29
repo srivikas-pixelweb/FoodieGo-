@@ -29,6 +29,14 @@ export interface ManagerOrder {
   items: string;
 }
 
+export interface ManagerReview {
+  id: string;
+  customer_name: string;
+  rating: number;
+  comment: string | null;
+  created_at: Date;
+}
+
 const restaurantSelect = `
   SELECT r.id, r.name, r.address, r.status, r.created_at,
          documents.logo_url, documents.cover_image_url
@@ -143,43 +151,64 @@ export const submitManagerRestaurant = async (
 };
 
 export const getManagerDashboard = async (restaurantId: string) => {
-  const statsResult = await pool.query<{
-    today_orders: string;
-    total_orders: string;
-    today_sales: string;
-  }>(
-    `SELECT
-       COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE) AS today_orders,
-       COUNT(*) AS total_orders,
-       COALESCE(
-         SUM(total_amount) FILTER (WHERE created_at >= CURRENT_DATE),
-         0
-       ) AS today_sales
-     FROM orders
-     WHERE restaurant_id = $1`,
-    [restaurantId]
-  );
-
-  const ordersResult = await pool.query(
-    `SELECT o.id, u.name AS customer_name, o.total_amount, o.status,
-            COALESCE(
-              string_agg(
-                oi.quantity::text || 'x ' || oi.food_name,
-                ', ' ORDER BY oi.id
-              ),
-              ''
-            ) AS items
-     FROM orders o
-     JOIN users u ON u.id = o.customer_id
-     LEFT JOIN order_items oi ON oi.order_id = o.id
-     WHERE o.restaurant_id = $1
-     GROUP BY o.id, u.name
-     ORDER BY o.created_at DESC
-     LIMIT 5`,
-    [restaurantId]
-  );
+  const [statsResult, ordersResult, ratingResult, reviewsResult] =
+    await Promise.all([
+      pool.query<{
+        today_orders: string;
+        total_orders: string;
+        today_sales: string;
+      }>(
+        `SELECT
+           COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE) AS today_orders,
+           COUNT(*) AS total_orders,
+           COALESCE(
+             SUM(total_amount) FILTER (WHERE created_at >= CURRENT_DATE),
+             0
+           ) AS today_sales
+         FROM orders
+         WHERE restaurant_id = $1`,
+        [restaurantId]
+      ),
+      pool.query(
+        `SELECT o.id, u.name AS customer_name, o.total_amount, o.status,
+                COALESCE(
+                  string_agg(
+                    oi.quantity::text || 'x ' || oi.food_name,
+                    ', ' ORDER BY oi.id
+                  ),
+                  ''
+                ) AS items
+         FROM orders o
+         JOIN users u ON u.id = o.customer_id
+         LEFT JOIN order_items oi ON oi.order_id = o.id
+         WHERE o.restaurant_id = $1
+         GROUP BY o.id, u.name
+         ORDER BY o.created_at DESC
+         LIMIT 5`,
+        [restaurantId]
+      ),
+      pool.query<{ average_rating: string | null; review_count: string }>(
+        `SELECT
+           ROUND(AVG(rating)::numeric, 1) AS average_rating,
+           COUNT(*) AS review_count
+         FROM reviews
+         WHERE restaurant_id = $1`,
+        [restaurantId]
+      ),
+      pool.query<ManagerReview>(
+        `SELECT review.id, customer.name AS customer_name,
+                review.rating, review.comment, review.created_at
+         FROM reviews review
+         INNER JOIN users customer ON customer.id = review.customer_id
+         WHERE review.restaurant_id = $1
+         ORDER BY review.created_at DESC, review.id DESC
+         LIMIT 5`,
+        [restaurantId]
+      ),
+    ]);
 
   const stats = statsResult.rows[0];
+  const rating = ratingResult.rows[0];
   return {
     stats: {
       todayOrders: Number(stats.today_orders),
@@ -187,6 +216,13 @@ export const getManagerDashboard = async (restaurantId: string) => {
       todaySales: Number(stats.today_sales),
     },
     recentOrders: ordersResult.rows,
+    rating: {
+      average: rating.average_rating === null
+        ? null
+        : Number(rating.average_rating),
+      count: Number(rating.review_count),
+    },
+    recentReviews: reviewsResult.rows,
   };
 };
 

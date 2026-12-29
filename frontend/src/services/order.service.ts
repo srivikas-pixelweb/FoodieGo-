@@ -9,6 +9,22 @@ export interface CustomerOrder {
   total_amount: string | number;
   status: string;
   created_at: string;
+  has_review: boolean;
+}
+
+export interface CustomerOrderReview {
+  restaurantRating: number;
+  restaurantComment: string | null;
+  deliveryRating: number | null;
+  deliveryComment: string | null;
+  createdAt: string;
+}
+
+export interface SubmitCustomerOrderReviewInput {
+  restaurantRating: number;
+  restaurantComment: string;
+  deliveryRating: number;
+  deliveryComment: string;
 }
 
 export interface PlaceOrderInput {
@@ -42,6 +58,7 @@ export interface CustomerOrderTracking {
     name: string;
     phone: string | null;
   } | null;
+  review: CustomerOrderReview | null;
   items: {
     name: string;
     quantity: number;
@@ -89,6 +106,22 @@ export const getCustomerOrderTracking = async (
     success: boolean;
     data: CustomerOrderTracking;
   }>(`/v1/orders/${encodeURIComponent(orderId)}/tracking`, authConfig());
+
+  return response.data.data;
+};
+
+export const submitCustomerOrderReview = async (
+  orderId: string,
+  review: SubmitCustomerOrderReviewInput
+): Promise<CustomerOrderReview> => {
+  const response = await api.post<{
+    success: boolean;
+    data: CustomerOrderReview;
+  }>(
+    `/v1/orders/${encodeURIComponent(orderId)}/review`,
+    review,
+    authConfig()
+  );
 
   return response.data.data;
 };

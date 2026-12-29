@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   PackageSearch,
+  Star,
   UserRound,
 } from "lucide-react";
 import { DeliveryProgressCard } from "@/features/delivery/components/DeliveryProgressCard";
@@ -265,7 +266,7 @@ export default function DeliveryPage() {
 
       <section
         aria-label="Delivery summary"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
       >
         <article className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between gap-3">
@@ -337,6 +338,30 @@ export default function DeliveryPage() {
           </Link>
         </article>
       </section>
+
+      <article className="mt-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-gray-600">
+              Customer rating
+            </p>
+            <p className="mt-2 text-3xl font-bold tabular-nums text-gray-900">
+              {loading
+                ? "…"
+                : dashboard?.ratingAverage === null ||
+                    dashboard?.ratingAverage === undefined
+                  ? "—"
+                  : `${dashboard.ratingAverage.toFixed(1)} / 5`}
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              {dashboard?.ratingCount ?? 0} customer reviews
+            </p>
+          </div>
+          <span className="rounded-xl bg-amber-50 p-3 text-amber-600">
+            <Star size={21} fill="currentColor" aria-hidden="true" />
+          </span>
+        </div>
+      </article>
 
       <section aria-labelledby="recent-deliveries-heading" className="mt-7">
         <div className="mb-3">
@@ -426,6 +451,58 @@ export default function DeliveryPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="delivery-reviews-heading" className="mt-7">
+        <div className="mb-3">
+          <h2
+            id="delivery-reviews-heading"
+            className="text-lg font-bold text-gray-900"
+          >
+            Recent Customer Reviews
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Feedback customers left about your deliveries.
+          </p>
+        </div>
+        <div className="space-y-3">
+          {dashboard?.recentReviews.length ? (
+            dashboard.recentReviews.map((review) => (
+              <article
+                key={review.id}
+                className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">
+                      {review.customer}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {review.restaurant} · Order #{review.orderId.slice(0, 8)}
+                    </p>
+                  </div>
+                  <div
+                    className="flex items-center gap-1 text-sm font-semibold text-amber-600"
+                    aria-label={`${review.rating} out of 5 stars`}
+                  >
+                    <Star size={15} fill="currentColor" aria-hidden="true" />
+                    {review.rating}/5
+                  </div>
+                </div>
+                {review.comment && (
+                  <p className="mt-2 text-sm text-gray-600">{review.comment}</p>
+                )}
+                <p className="mt-2 text-xs text-gray-400">
+                  {new Date(review.createdAt).toLocaleDateString()}
+                </p>
+              </article>
+            ))
+          ) : (
+            <p className="rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-500">
+              Customer feedback will appear here after your deliveries are rated.
+            </p>
+          )}
         </div>
       </section>
 

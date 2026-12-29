@@ -2,6 +2,13 @@ import { z } from "zod";
 
 export const orderIdSchema = z.string().uuid();
 
+export const createOrderReviewSchema = z.object({
+  restaurantRating: z.number().int().min(1).max(5),
+  restaurantComment: z.string().trim().max(1000).optional(),
+  deliveryRating: z.number().int().min(1).max(5),
+  deliveryComment: z.string().trim().max(1000).optional(),
+});
+
 export const createOrderSchema = z.object({
   restaurant_id: z.string().uuid(),
   address_id: z.string().uuid(),

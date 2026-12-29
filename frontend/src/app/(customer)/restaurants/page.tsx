@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { MapPin, Search, ShoppingBag, Star } from "lucide-react";
-import LoginPrompt from "@/components/common/LoginPrompt";
 import {
   getApprovedRestaurants,
   getPublicCategories,
@@ -23,10 +22,7 @@ export default function RestaurantsPage() {
   );
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [sortBy, setSortBy] = useState<"rating" | "name">("rating");
-  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
-
   useEffect(() => {
-    setAuthenticated(Boolean(sessionStorage.getItem("token")));
     getApprovedRestaurants()
       .then(setRestaurants)
       .catch(() => setError("Could not load restaurants. Please try again later."))
@@ -112,12 +108,6 @@ export default function RestaurantsPage() {
               </label>
             </div>
           </div>
-
-          {authenticated === false && (
-            <div className="mt-4">
-              <LoginPrompt message="Please log in first to place an order." />
-            </div>
-          )}
 
           {categoryError && (
             <p role="alert" className="mt-4 text-sm text-red-700">
