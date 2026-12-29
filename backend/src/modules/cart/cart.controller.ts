@@ -37,12 +37,20 @@ export const addCartItem = async (req: Request, res: Response) => {
     const added = await addCartItemRecord(
       req.userId,
       req.body.foodId,
-      req.body.quantity
+      req.body.quantity,
+      req.body.replaceCart === true
     );
-    if (!added) {
+    if (added.kind === "unavailable") {
       return res.status(404).json({
         success: false,
         message: "Food item is unavailable",
+      });
+    }
+    if (added.kind === "restaurant-conflict") {
+      return res.status(409).json({
+        success: false,
+        code: "CART_RESTAURANT_CONFLICT",
+        message: "Your cart contains items from another restaurant.",
       });
     }
 

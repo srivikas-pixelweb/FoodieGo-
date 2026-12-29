@@ -30,8 +30,6 @@ const statusClass = (status: string) => {
 const nextStatus: Record<string, { value: string; label: string }> = {
   accepted: { value: "preparing", label: "Start Preparing" },
   preparing: { value: "ready", label: "Ready for Pickup" },
-  ready: { value: "out_for_delivery", label: "Hand to Delivery" },
-  out_for_delivery: { value: "delivered", label: "Complete Order" },
 };
 
 export default function ManagerOrdersPage() {

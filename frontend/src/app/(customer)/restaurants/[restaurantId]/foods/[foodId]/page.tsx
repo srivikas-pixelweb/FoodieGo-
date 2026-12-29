@@ -74,9 +74,11 @@ export default function FoodDetailsPage() {
     setCartError(null);
     setAddingToCart(true);
     try {
-      await addToCart(food, quantity);
-      setAddedToCart(true);
-      window.setTimeout(() => setAddedToCart(false), 1200);
+      const added = await addToCart(food, quantity);
+      if (added) {
+        setAddedToCart(true);
+        window.setTimeout(() => setAddedToCart(false), 1200);
+      }
     } catch (addError: unknown) {
       console.error("Could not add food to cart:", addError);
       setCartError("Could not add this dish to your cart. Please try again.");

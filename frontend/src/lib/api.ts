@@ -8,4 +8,19 @@ const api = axios.create({
   },
 });
 
+api.interceptors.request.use((config) => {
+  if (
+    typeof window !== "undefined" &&
+    config.url?.startsWith("/v1/delivery/")
+  ) {
+    const token = sessionStorage.getItem("token");
+
+    if (token) {
+      config.headers.set("Authorization", `Bearer ${token}`);
+    }
+  }
+
+  return config;
+});
+
 export default api;

@@ -24,8 +24,6 @@ const orderStatusSchema = z.object({
     "rejected",
     "preparing",
     "ready",
-    "out_for_delivery",
-    "delivered",
   ]),
 });
 

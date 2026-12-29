@@ -176,7 +176,7 @@ export default function RestaurantManagersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa] p-5 sm:p-8">
+    <div className="min-h-screen bg-[#fafafa] p-3 sm:p-5 lg:p-8">
       <div className="mx-auto max-w-7xl">
 
         {/* Header */}

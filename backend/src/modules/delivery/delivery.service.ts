@@ -1,11 +1,15 @@
 import {
   acceptAvailableOrder as acceptAvailableOrderRecord,
+  findActiveDelivery,
   findAvailableOrders as findAvailableOrdersRecord,
   findDashboardSummary,
   findDeliveryProfile as findDeliveryProfileRecord,
   findRecentCompletedTrips,
+  processDeliveryOfferCycle,
+  rejectAvailableOrder as rejectAvailableOrderRecord,
   updateDeliveryAvailability as updateDeliveryAvailabilityRecord,
   updateDeliveryProfile as updateDeliveryProfileRecord,
+  updateDeliveryStatus as updateDeliveryStatusRecord,
   type DeliveryProfileUpdate,
 } from "./delivery.repository";
 
@@ -23,11 +27,22 @@ const getDashboard = async (deliveryPartnerId: string) => {
     return null;
   }
 
-  const trips = await findRecentCompletedTrips(deliveryPartnerId);
+  const [trips, activeDelivery] = await Promise.all([
+    findRecentCompletedTrips(deliveryPartnerId),
+    findActiveDelivery(deliveryPartnerId),
+  ]);
 
   return {
     completedDeliveries: summary.completed_deliveries,
     availabilityStatus: summary.availability_status,
+    activeDelivery: activeDelivery
+      ? {
+          orderId: activeDelivery.order_id,
+          restaurant: activeDelivery.restaurant_name,
+          assignmentStatus: activeDelivery.assignment_status,
+          orderStatus: activeDelivery.order_status,
+        }
+      : null,
     recentTrips: trips.map((trip) => ({
       orderId: trip.order_id,
       restaurant: trip.restaurant_name,
@@ -52,6 +67,7 @@ const getAvailableOrders = async (deliveryPartnerId: string) => {
     availabilityStatus: profile.availability_status,
     availableOrders: availableOrders.map((order) => ({
       orderId: order.order_id,
+      orderStatus: order.order_status,
       restaurantName: order.restaurant_name,
       restaurantAddress: order.restaurant_address,
       customerName: order.customer_name,
@@ -132,6 +148,74 @@ const acceptOrder = async (deliveryPartnerId: string, orderId: string) => {
   }
 };
 
+const rejectOrder = async (deliveryPartnerId: string, orderId: string) => {
+  const result = await rejectAvailableOrderRecord(deliveryPartnerId, orderId);
+
+  switch (result.kind) {
+    case "rejected":
+      return result;
+    case "profile-not-found":
+      return null;
+    case "unavailable":
+      throw new DeliveryServiceError("This order offer is no longer available");
+  }
+};
+
+const updateDeliveryStatus = async (
+  deliveryPartnerId: string,
+  orderId: string,
+  status: "picked_up" | "delivered"
+) => {
+  const result = await updateDeliveryStatusRecord(
+    deliveryPartnerId,
+    orderId,
+    status
+  );
+
+  switch (result.kind) {
+    case "updated":
+      return result;
+    case "profile-not-found":
+      return null;
+    case "unavailable":
+      throw new DeliveryServiceError("Active delivery not found");
+    case "invalid-transition":
+      throw new DeliveryServiceError(
+        status === "picked_up"
+          ? "Accept the delivery before marking it picked up"
+          : "Mark the order picked up before marking it delivered"
+      );
+    case "restaurant-not-ready":
+      throw new DeliveryServiceError(
+        "Wait until the restaurant marks the order ready for pickup"
+      );
+  }
+};
+
+let deliveryOfferWorkerStarted = false;
+
+export const startDeliveryOfferWorker = () => {
+  if (deliveryOfferWorkerStarted) {
+    return;
+  }
+
+  deliveryOfferWorkerStarted = true;
+
+  const runCycle = async () => {
+    try {
+      await processDeliveryOfferCycle();
+    } catch (error) {
+      console.error("DELIVERY OFFER CYCLE ERROR:", error);
+    }
+  };
+
+  void runCycle();
+  const timer = setInterval(() => {
+    void runCycle();
+  }, 5000);
+  timer.unref();
+};
+
 export default {
   getDashboard,
   getAvailableOrders,
@@ -139,4 +223,6 @@ export default {
   updateProfile,
   updateAvailability,
   acceptOrder,
+  rejectOrder,
+  updateDeliveryStatus,
 };

@@ -4,6 +4,7 @@ import { z } from "zod";
 const addCartItemSchema = z.object({
   foodId: z.string().uuid(),
   quantity: z.number().int().positive(),
+  replaceCart: z.boolean().optional(),
 });
 
 const cartItemQuantitySchema = z.object({

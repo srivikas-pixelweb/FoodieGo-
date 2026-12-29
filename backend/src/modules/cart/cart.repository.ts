@@ -15,6 +15,11 @@ interface CartItemRow extends Omit<CartItem, "price"> {
   price: string | number;
 }
 
+export type AddCartItemResult =
+  | { kind: "added" }
+  | { kind: "unavailable" }
+  | { kind: "restaurant-conflict" };
+
 const cartItemQuery = `
   SELECT ci.food_item_id AS "foodId",
          f.name,
@@ -41,14 +46,20 @@ export const getCart = async (customerId: string): Promise<CartItem[]> => {
 export const addCartItem = async (
   customerId: string,
   foodId: string,
-  quantity: number
-) => {
+  quantity: number,
+  replaceCart = false
+): Promise<AddCartItemResult> => {
   const client = await pool.connect();
   let transactionStarted = false;
 
   try {
     await client.query("BEGIN");
     transactionStarted = true;
+
+    await client.query(
+      `SELECT id FROM users WHERE id = $1 FOR UPDATE`,
+      [customerId]
+    );
 
     const foodResult = await client.query<{ restaurant_id: string }>(
       `SELECT f.restaurant_id
@@ -64,24 +75,51 @@ export const addCartItem = async (
     if (!food) {
       await client.query("ROLLBACK");
       transactionStarted = false;
-      return false;
+      return { kind: "unavailable" };
     }
 
-    const cartResult = await client.query<{ id: string }>(
-      `INSERT INTO carts (customer_id, restaurant_id)
-       VALUES ($1, $2)
-       ON CONFLICT (customer_id, restaurant_id) DO NOTHING
-       RETURNING id`,
-      [customerId, food.restaurant_id]
+    const existingCarts = await client.query<{
+      id: string;
+      restaurant_id: string;
+    }>(
+      `SELECT id, restaurant_id
+       FROM carts
+       WHERE customer_id = $1
+       FOR UPDATE`,
+      [customerId]
+    );
+
+    const hasRestaurantConflict =
+      existingCarts.rows.length > 1 ||
+      existingCarts.rows.some(
+        (cart) => cart.restaurant_id !== food.restaurant_id
+      );
+
+    if (hasRestaurantConflict && !replaceCart) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return { kind: "restaurant-conflict" };
+    }
+
+    if (replaceCart) {
+      await client.query(
+        `DELETE FROM carts
+         WHERE customer_id = $1
+           AND restaurant_id <> $2`,
+        [customerId, food.restaurant_id]
+      );
+    }
+
+    const matchingCart = existingCarts.rows.find(
+      (cart) => cart.restaurant_id === food.restaurant_id
     );
     const cartId =
-      cartResult.rows[0]?.id ??
+      matchingCart?.id ??
       (
         await client.query<{ id: string }>(
-          `SELECT id
-           FROM carts
-           WHERE customer_id = $1 AND restaurant_id = $2
-           FOR UPDATE`,
+          `INSERT INTO carts (customer_id, restaurant_id, is_active)
+           VALUES ($1, $2, TRUE)
+           RETURNING id`,
           [customerId, food.restaurant_id]
         )
       ).rows[0]?.id;
@@ -89,6 +127,13 @@ export const addCartItem = async (
     if (!cartId) {
       throw new Error("Could not create or load the customer cart.");
     }
+
+    await client.query(
+      `UPDATE carts
+       SET is_active = TRUE
+       WHERE id = $1`,
+      [cartId]
+    );
 
     await client.query(
       `INSERT INTO cart_items (cart_id, food_item_id, quantity)
@@ -100,7 +145,7 @@ export const addCartItem = async (
 
     await client.query("COMMIT");
     transactionStarted = false;
-    return true;
+    return { kind: "added" };
   } catch (error) {
     if (transactionStarted) await client.query("ROLLBACK");
     throw error;
@@ -120,6 +165,10 @@ export const updateCartItem = async (
   try {
     await client.query("BEGIN");
     transactionStarted = true;
+
+    await client.query(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [
+      customerId,
+    ]);
 
     const result =
       quantity === 0
@@ -158,6 +207,19 @@ export const updateCartItem = async (
              SELECT 1 FROM cart_items ci WHERE ci.cart_id = c.id
            )`,
         [customerId, result.rows[0].cart_id]
+      );
+      await client.query(
+        `WITH remaining AS (
+           SELECT id
+           FROM carts
+           WHERE customer_id = $1
+         )
+         UPDATE carts
+         SET is_active = TRUE
+         WHERE customer_id = $1
+           AND id = (SELECT id FROM remaining LIMIT 1)
+           AND (SELECT COUNT(*) FROM remaining) = 1`,
+        [customerId]
       );
     }
 

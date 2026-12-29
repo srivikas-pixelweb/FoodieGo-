@@ -2,6 +2,7 @@
 import "dotenv/config";
 import app from "./app";
 import pool from "./config/db";
+import { startDeliveryOfferWorker } from "./modules/delivery/delivery.service";
 
 const PORT = process.env.PORT || 5000;
 
@@ -11,6 +12,7 @@ async function startServer() {
 
     console.log("Database connected successfully!");
     console.log("Database time:", result.rows[0].now);
+    startDeliveryOfferWorker();
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);

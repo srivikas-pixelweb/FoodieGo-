@@ -56,6 +56,16 @@ export type AdminRestaurantManager = {
   };
 };
 
+export type AdminDeliveryPartner = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  vehicleType: string | null;
+  vehicleNumber: string | null;
+  availability: "online" | "offline" | "busy";
+};
+
 // Dashboard Stats Response
 type AdminStatsResponse = {
   success: boolean;
@@ -79,6 +89,12 @@ type AdminRestaurantsResponse = {
   success: boolean;
   count: number;
   data: AdminRestaurant[];
+};
+
+type AdminDeliveryPartnersResponse = {
+  success: boolean;
+  count: number;
+  data: AdminDeliveryPartner[];
 };
 
 const getAdminAuthConfig = () => {
@@ -163,6 +179,36 @@ export const getAllRestaurantManagers = async (): Promise<
   );
 
   return response.data.data;
+};
+
+export const getAllDeliveryPartners = async (): Promise<
+  AdminDeliveryPartner[]
+> => {
+  if (!API_URL) {
+    throw new Error("NEXT_PUBLIC_API_URL is not configured");
+  }
+
+  const response = await axios.get<AdminDeliveryPartnersResponse>(
+    `${API_URL}/v1/admin/delivery-partners`,
+    getAdminAuthConfig()
+  );
+
+  return response.data.data;
+};
+
+export const updateDeliveryPartnerAvailability = async (
+  id: string,
+  availability: AdminDeliveryPartner["availability"]
+): Promise<void> => {
+  if (!API_URL) {
+    throw new Error("NEXT_PUBLIC_API_URL is not configured");
+  }
+
+  await axios.put(
+    `${API_URL}/v1/admin/delivery-partners/${encodeURIComponent(id)}/availability`,
+    { availability },
+    getAdminAuthConfig()
+  );
 };
 
 export const updateAdminRestaurantStatus = async (

@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import pool from "../../config/db";
 
 export type DeliveryAvailability = "online" | "offline" | "busy";
@@ -10,6 +11,13 @@ export interface DeliveryDashboardSummaryRow {
 export interface RecentDeliveryTripRow {
   order_id: string;
   restaurant_name: string;
+}
+
+export interface ActiveDeliveryRow {
+  order_id: string;
+  restaurant_name: string;
+  assignment_status: "assigned" | "accepted" | "picked_up";
+  order_status: string;
 }
 
 export interface DeliveryProfileRow {
@@ -26,12 +34,13 @@ export interface DeliveryProfileUpdate {
   name: string;
   email: string;
   phone: string;
-  vehicleType: string | null;
-  vehicleNumber: string | null;
+  vehicleType?: string | null;
+  vehicleNumber?: string | null;
 }
 
 export interface AvailableOrderRow {
   order_id: string;
+  order_status: "accepted" | "preparing" | "ready";
   restaurant_name: string;
   restaurant_address: string;
   customer_name: string;
@@ -41,6 +50,128 @@ export interface AvailableOrderRow {
   items: { name: string; quantity: number }[];
   created_at: Date;
 }
+
+export const createDeliveryOffersForOrder = async (
+  client: PoolClient,
+  orderId: string
+) => {
+  await client.query(
+    `UPDATE delivery_assignments
+     SET status = 'expired'
+     WHERE order_id = $1
+       AND status = 'offered'
+       AND expires_at <= NOW()`,
+    [orderId]
+  );
+
+  await client.query(
+    `INSERT INTO delivery_assignments
+       (order_id, delivery_partner_id, status, expires_at)
+     SELECT $1, dp.user_id, 'offered', NOW() + INTERVAL '30 seconds'
+     FROM delivery_partner_profiles dp
+     WHERE dp.availability_status = 'online'
+       AND NOT EXISTS (
+         SELECT 1
+         FROM delivery_assignments active
+         WHERE active.delivery_partner_id = dp.user_id
+           AND active.status IN ('assigned', 'accepted', 'picked_up')
+       )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM delivery_assignments rejected
+         WHERE rejected.order_id = $1
+           AND rejected.delivery_partner_id = dp.user_id
+           AND rejected.status = 'rejected'
+       )
+       AND EXISTS (
+         SELECT 1
+         FROM orders
+         WHERE id = $1
+           AND status IN ('accepted', 'preparing', 'ready')
+       )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM delivery_assignments current_offer
+         WHERE current_offer.order_id = $1
+           AND current_offer.status = 'offered'
+           AND current_offer.expires_at > NOW()
+       )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM delivery_assignments recent_rejection
+         WHERE recent_rejection.order_id = $1
+           AND recent_rejection.status = 'rejected'
+           AND recent_rejection.expires_at > NOW()
+       )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM delivery_assignments active_order
+         WHERE active_order.order_id = $1
+           AND active_order.status IN ('assigned', 'accepted', 'picked_up')
+       )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM delivery_assignments completed_delivery
+         WHERE completed_delivery.order_id = $1
+           AND completed_delivery.status = 'delivered'
+       )`,
+    [orderId]
+  );
+};
+
+export const processDeliveryOfferCycle = async () => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const eligibleOrders = await client.query<{ id: string }>(
+      `SELECT o.id
+       FROM orders o
+       WHERE o.status IN ('accepted', 'preparing', 'ready')
+         AND NOT EXISTS (
+           SELECT 1
+           FROM delivery_assignments active_order
+           WHERE active_order.order_id = o.id
+             AND active_order.status IN ('assigned', 'accepted', 'picked_up')
+         )
+         AND NOT EXISTS (
+           SELECT 1
+           FROM delivery_assignments completed_delivery
+           WHERE completed_delivery.order_id = o.id
+             AND completed_delivery.status = 'delivered'
+         )
+         AND NOT EXISTS (
+           SELECT 1
+           FROM delivery_assignments current_offer
+           WHERE current_offer.order_id = o.id
+             AND current_offer.status = 'offered'
+             AND current_offer.expires_at > NOW()
+         )
+         AND NOT EXISTS (
+           SELECT 1
+           FROM delivery_assignments recent_rejection
+           WHERE recent_rejection.order_id = o.id
+             AND recent_rejection.status = 'rejected'
+             AND recent_rejection.expires_at > NOW()
+         )
+       ORDER BY o.created_at ASC, o.id
+       LIMIT 50
+       FOR UPDATE OF o SKIP LOCKED`
+    );
+
+    for (const order of eligibleOrders.rows) {
+      await createDeliveryOffersForOrder(client, order.id);
+    }
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
 
 export const findDashboardSummary = async (
   deliveryPartnerId: string
@@ -96,9 +227,41 @@ export const findRecentCompletedTrips = async (
   return result.rows;
 };
 
+export const findActiveDelivery = async (
+  deliveryPartnerId: string
+): Promise<ActiveDeliveryRow | null> => {
+  const result = await pool.query<ActiveDeliveryRow>(
+    `SELECT
+       o.id::text AS order_id,
+       r.name AS restaurant_name,
+       da.status AS assignment_status,
+       o.status AS order_status
+     FROM delivery_assignments da
+     INNER JOIN orders o ON o.id = da.order_id
+     INNER JOIN restaurants r ON r.id = o.restaurant_id
+     WHERE da.delivery_partner_id = $1
+       AND da.status IN ('assigned', 'accepted', 'picked_up')
+     ORDER BY da.assigned_at DESC, da.id DESC
+     LIMIT 1`,
+    [deliveryPartnerId]
+  );
+
+  return result.rows[0] ?? null;
+};
+
 export const findDeliveryProfile = async (
   deliveryPartnerId: string
 ): Promise<DeliveryProfileRow | null> => {
+  await pool.query(
+    `INSERT INTO delivery_partner_profiles (user_id)
+     SELECT id
+     FROM users
+     WHERE id = $1
+       AND role IN ('delivery', 'delivery_partner')
+     ON CONFLICT (user_id) DO NOTHING`,
+    [deliveryPartnerId]
+  );
+
   const result = await pool.query<DeliveryProfileRow>(
     `SELECT
        u.id,
@@ -110,7 +273,8 @@ export const findDeliveryProfile = async (
        COALESCE(dp.availability_status, 'offline') AS availability_status
      FROM users u
      INNER JOIN delivery_partner_profiles dp ON dp.user_id = u.id
-     WHERE u.id = $1`,
+     WHERE u.id = $1
+       AND u.role IN ('delivery', 'delivery_partner')`,
     [deliveryPartnerId]
   );
 
@@ -125,8 +289,14 @@ export const updateDeliveryProfile = async (
 
   try {
     await client.query("BEGIN");
-    const existing = await client.query(
-      `SELECT u.id
+    const existing = await client.query<{
+      id: string;
+      vehicle_type: string | null;
+      vehicle_number: string | null;
+    }>(
+      `SELECT u.id,
+              dp.vehicle_type,
+              dp.vehicle_number
        FROM users u
        INNER JOIN delivery_partner_profiles dp ON dp.user_id = u.id
        WHERE u.id = $1
@@ -149,7 +319,15 @@ export const updateDeliveryProfile = async (
       `UPDATE delivery_partner_profiles
        SET vehicle_type = $1, vehicle_number = $2
        WHERE user_id = $3`,
-      [profile.vehicleType, profile.vehicleNumber, deliveryPartnerId]
+      [
+        profile.vehicleType === undefined
+          ? existing.rows[0].vehicle_type
+          : profile.vehicleType,
+        profile.vehicleNumber === undefined
+          ? existing.rows[0].vehicle_number
+          : profile.vehicleNumber,
+        deliveryPartnerId,
+      ]
     );
 
     const result = await client.query<DeliveryProfileRow>(
@@ -198,6 +376,7 @@ export const findAvailableOrders = async (
   const result = await pool.query<AvailableOrderRow>(
     `SELECT
        o.id::text AS order_id,
+       o.status AS order_status,
        r.name AS restaurant_name,
        r.address AS restaurant_address,
        customer.name AS customer_name,
@@ -207,6 +386,11 @@ export const findAvailableOrders = async (
        COALESCE(order_items.items, '[]'::json) AS items,
        o.created_at
      FROM orders o
+     INNER JOIN delivery_assignments offer
+       ON offer.order_id = o.id
+      AND offer.delivery_partner_id = $1
+      AND offer.status = 'offered'
+      AND offer.expires_at > NOW()
      INNER JOIN restaurants r ON r.id = o.restaurant_id
      INNER JOIN users customer ON customer.id = o.customer_id
      INNER JOIN addresses address ON address.id = o.address_id
@@ -218,19 +402,18 @@ export const findAvailableOrders = async (
        FROM order_items oi
        WHERE oi.order_id = o.id
      ) order_items ON TRUE
-     WHERE o.status = 'ready'
-       AND NOT EXISTS (
-         SELECT 1
-         FROM delivery_assignments assignment
-         WHERE assignment.order_id = o.id
-           AND assignment.delivery_partner_id IS NOT NULL
-           AND assignment.status IN ('assigned', 'accepted', 'picked_up')
-       )
+     WHERE o.status IN ('accepted', 'preparing', 'ready')
        AND NOT EXISTS (
          SELECT 1
          FROM delivery_assignments active
          WHERE active.delivery_partner_id = $1
            AND active.status IN ('assigned', 'accepted', 'picked_up')
+       )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM delivery_assignments completed_delivery
+         WHERE completed_delivery.order_id = o.id
+           AND completed_delivery.status = 'delivered'
        )
      ORDER BY o.created_at ASC, o.id
      LIMIT 50`,
@@ -243,6 +426,101 @@ export const findAvailableOrders = async (
 export type AcceptDeliveryResult =
   | { kind: "accepted"; assignmentId: string }
   | { kind: "profile-not-found" | "offline" | "active-delivery" | "unavailable" };
+
+export type RejectDeliveryResult =
+  | { kind: "rejected" }
+  | { kind: "profile-not-found" | "unavailable" };
+
+export type UpdateDeliveryStatusResult =
+  | { kind: "updated"; status: "picked_up" | "delivered" }
+  | {
+      kind:
+        | "profile-not-found"
+        | "unavailable"
+        | "invalid-transition"
+        | "restaurant-not-ready";
+    };
+
+export const updateDeliveryStatus = async (
+  deliveryPartnerId: string,
+  orderId: string,
+  status: "picked_up" | "delivered"
+): Promise<UpdateDeliveryStatusResult> => {
+  const client = await pool.connect();
+  let transactionStarted = false;
+
+  try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    const profile = await client.query(
+      `SELECT user_id
+       FROM delivery_partner_profiles
+       WHERE user_id = $1
+       FOR UPDATE`,
+      [deliveryPartnerId]
+    );
+
+    if (!profile.rows[0]) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return { kind: "profile-not-found" };
+    }
+
+    const assignment = await client.query<{
+      id: string;
+      status: string;
+      order_status: string;
+    }>(
+      `SELECT da.id, da.status, o.status AS order_status
+       FROM delivery_assignments da
+       INNER JOIN orders o ON o.id = da.order_id
+       WHERE da.order_id = $1
+         AND da.delivery_partner_id = $2
+         AND da.status IN ('accepted', 'picked_up')
+       FOR UPDATE OF da, o`,
+      [orderId, deliveryPartnerId]
+    );
+    const current = assignment.rows[0];
+
+    if (!current) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return { kind: "unavailable" };
+    }
+
+    const expectedCurrentStatus =
+      status === "picked_up" ? "accepted" : "picked_up";
+    if (current.status !== expectedCurrentStatus) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return { kind: "invalid-transition" };
+    }
+
+    if (status === "picked_up" && current.order_status !== "ready") {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return { kind: "restaurant-not-ready" };
+    }
+
+    const updated = await client.query<{ status: "picked_up" | "delivered" }>(
+      `UPDATE delivery_assignments
+       SET status = $1
+       WHERE id = $2
+       RETURNING status`,
+      [status, current.id]
+    );
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+    return { kind: "updated", status: updated.rows[0].status };
+  } catch (error) {
+    if (transactionStarted) await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
 
 export const acceptAvailableOrder = async (
   deliveryPartnerId: string,
@@ -292,7 +570,7 @@ export const acceptAvailableOrder = async (
       `SELECT id
        FROM orders
        WHERE id = $1
-         AND status = 'ready'
+         AND status IN ('accepted', 'preparing', 'ready')
        FOR UPDATE`,
       [orderId]
     );
@@ -307,7 +585,7 @@ export const acceptAvailableOrder = async (
        FROM delivery_assignments
        WHERE order_id = $1
          AND delivery_partner_id IS NOT NULL
-         AND status IN ('assigned', 'accepted', 'picked_up')
+         AND status IN ('assigned', 'accepted', 'picked_up', 'delivered')
        LIMIT 1
        FOR UPDATE`,
       [orderId]
@@ -318,54 +596,111 @@ export const acceptAvailableOrder = async (
       return { kind: "unavailable" };
     }
 
-    const unassigned = await client.query(
+    const offer = await client.query<{ id: string }>(
       `SELECT id
        FROM delivery_assignments
        WHERE order_id = $1
-         AND delivery_partner_id IS NULL
-         AND status = 'assigned'
-       ORDER BY assigned_at DESC
-       LIMIT 1
+         AND delivery_partner_id = $2
+         AND status = 'offered'
+         AND expires_at > NOW()
        FOR UPDATE`,
-      [orderId]
+      [orderId, deliveryPartnerId]
     );
 
-    let assignmentId: string;
-
-    if (unassigned.rows[0]) {
-      const assignmentResult = await client.query<{ id: string }>(
-        `UPDATE delivery_assignments
-         SET delivery_partner_id = $1, status = 'accepted'
-         WHERE id = $2
-         RETURNING id`,
-        [deliveryPartnerId, unassigned.rows[0].id]
-      );
-      assignmentId = assignmentResult.rows[0].id;
-    } else {
-      const assignmentResult = await client.query<{ id: string }>(
-        `INSERT INTO delivery_assignments
-           (order_id, delivery_partner_id, status)
-         VALUES ($1, $2, 'accepted')
-         RETURNING id`,
-        [orderId, deliveryPartnerId]
-      );
-      assignmentId = assignmentResult.rows[0].id;
+    if (!offer.rows[0]) {
+      await client.query("ROLLBACK");
+      return { kind: "unavailable" };
     }
 
-    await client.query(
-      `UPDATE orders
-       SET status = 'out_for_delivery'
-       WHERE id = $1`,
-      [orderId]
+    const assignmentResult = await client.query<{ id: string }>(
+      `UPDATE delivery_assignments
+       SET status = 'accepted'
+       WHERE id = $1
+       RETURNING id`,
+      [offer.rows[0].id]
     );
+    const assignmentId = assignmentResult.rows[0].id;
+
     await client.query(
-      `INSERT INTO order_status_history (order_id, status, changed_by)
-       VALUES ($1, 'out_for_delivery', $2)`,
-      [orderId, deliveryPartnerId]
+      `UPDATE delivery_assignments
+       SET status = 'expired'
+       WHERE order_id = $1
+         AND status = 'offered'
+         AND id <> $2`,
+      [orderId, assignmentId]
     );
 
     await client.query("COMMIT");
     return { kind: "accepted", assignmentId };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+export const rejectAvailableOrder = async (
+  deliveryPartnerId: string,
+  orderId: string
+): Promise<RejectDeliveryResult> => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const profile = await client.query(
+      `SELECT user_id
+       FROM delivery_partner_profiles
+       WHERE user_id = $1
+       FOR UPDATE`,
+      [deliveryPartnerId]
+    );
+
+    if (!profile.rows[0]) {
+      await client.query("ROLLBACK");
+      return { kind: "profile-not-found" };
+    }
+
+    const order = await client.query(
+      `SELECT id
+       FROM orders
+       WHERE id = $1
+         AND status IN ('accepted', 'preparing', 'ready')
+       FOR UPDATE`,
+      [orderId]
+    );
+
+    if (!order.rows[0]) {
+      await client.query("ROLLBACK");
+      return { kind: "unavailable" };
+    }
+
+    const offer = await client.query<{ id: string }>(
+      `SELECT id
+       FROM delivery_assignments
+       WHERE order_id = $1
+         AND delivery_partner_id = $2
+         AND status = 'offered'
+         AND expires_at > NOW()
+       FOR UPDATE`,
+      [orderId, deliveryPartnerId]
+    );
+
+    if (!offer.rows[0]) {
+      await client.query("ROLLBACK");
+      return { kind: "unavailable" };
+    }
+
+    await client.query(
+      `UPDATE delivery_assignments
+       SET status = 'rejected'
+       WHERE id = $1`,
+      [offer.rows[0].id]
+    );
+
+    await client.query("COMMIT");
+    return { kind: "rejected" };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

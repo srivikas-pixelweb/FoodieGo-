@@ -11,10 +11,12 @@ export default function RecommendedForYou({
   foods,
   loading,
   error,
+  searchQuery,
 }: {
   foods: PublicFood[];
   loading: boolean;
   error: string;
+  searchQuery?: string;
 }) {
   const [addedFoodId, setAddedFoodId] = useState<string | null>(null);
   const [addingFoodId, setAddingFoodId] = useState<string | null>(null);
@@ -31,9 +33,11 @@ export default function RecommendedForYou({
     setCartError(null);
     setAddingFoodId(food.id);
     try {
-      await addToCart(food);
-      setAddedFoodId(food.id);
-      window.setTimeout(() => setAddedFoodId(null), 1200);
+      const added = await addToCart(food);
+      if (added) {
+        setAddedFoodId(food.id);
+        window.setTimeout(() => setAddedFoodId(null), 1200);
+      }
     } catch (addError: unknown) {
       console.error("Could not add food to cart:", addError);
       setCartError("Could not add this dish to your cart. Please try again.");
@@ -45,10 +49,16 @@ export default function RecommendedForYou({
   return (
     <section>
       <div className="mb-5">
-        <h2 className="text-2xl font-bold text-gray-900">Available food</h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Dishes from approved restaurants, kept up to date with their menus
-        </p>
+        <h2 className="text-2xl font-bold text-gray-900">
+          {searchQuery
+            ? `Search results for "${searchQuery}"`
+            : "Available food"}
+        </h2>
+        {!searchQuery && (
+          <p className="mt-1 text-sm text-gray-500">
+            Dishes from approved restaurants, kept up to date with their menus
+          </p>
+        )}
       </div>
 
       {showLoginPrompt && (
@@ -73,7 +83,9 @@ export default function RecommendedForYou({
         </p>
       ) : foods.length === 0 ? (
         <p className="rounded-2xl border border-gray-100 bg-white p-6 text-sm text-gray-500">
-          No available dishes have been posted yet. Please check back soon.
+          {searchQuery
+            ? `No foods match "${searchQuery}". Try another search.`
+            : "No available dishes have been posted yet. Please check back soon."}
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

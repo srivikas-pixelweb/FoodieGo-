@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LogOut, MapPin, UserRound } from "lucide-react";
 import { isAxiosError } from "axios";
 import api from "@/lib/api";
+import { getCustomerOrders } from "@/services/order.service";
 
 interface UserProfile {
   id: string;
@@ -20,11 +21,6 @@ interface Order {
   orderNumber: string;
   createdAt: string;
   total: number;
-}
-
-interface OrdersResponse {
-  success: boolean;
-  data: Order[];
 }
 
 interface ProfileResponse {
@@ -111,10 +107,16 @@ export default function ProfilePage() {
 
     const loadOrders = async () => {
       try {
-        const response = await api.get<OrdersResponse>("/orders", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setOrders(response.data.data);
+        const customerOrders = await getCustomerOrders();
+        setOrders(
+          customerOrders.map((order) => ({
+            id: order.id,
+            restaurantName: order.restaurant_name,
+            orderNumber: order.id.slice(0, 8),
+            createdAt: order.created_at,
+            total: Number(order.total_amount),
+          }))
+        );
       } catch (error: unknown) {
         setOrdersError(
           error instanceof Error
@@ -658,9 +660,9 @@ export default function ProfilePage() {
                         </p>
                       </div>
                       <span className="shrink-0 text-sm font-bold text-[#222222]">
-                        {new Intl.NumberFormat("en-US", {
+                        {new Intl.NumberFormat("en-IN", {
                           style: "currency",
-                          currency: "USD",
+                          currency: "INR",
                         }).format(order.total)}
                       </span>
                     </li>
