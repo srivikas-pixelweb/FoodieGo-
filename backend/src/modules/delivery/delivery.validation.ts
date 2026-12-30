@@ -27,7 +27,7 @@ const deliveryStatusSchema = z.object({
   status: z.enum(["picked_up", "delivered"]),
 });
 
-const orderIdSchema = z.string().uuid();
+const uuidSchema = z.string().uuid();
 
 export const validateDeliveryProfile = (
   req: Request,
@@ -91,12 +91,29 @@ export const validateOrderId = (
   res: Response,
   next: NextFunction
 ) => {
-  const result = orderIdSchema.safeParse(req.params.orderId);
+  const result = uuidSchema.safeParse(req.params.orderId);
 
   if (!result.success) {
     return res.status(400).json({
       success: false,
       message: "Invalid order id",
+    });
+  }
+
+  return next();
+};
+
+export const validateAssignmentId = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  const result = uuidSchema.safeParse(req.params.assignmentId);
+
+  if (!result.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid assignment id",
     });
   }
 

@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   getAllRestaurants,
   updateRestaurantStatus,
   type AdminRestaurant,
 } from "@/features/admin/services/admin.services";
+import { notifyDataChange, usePolling } from "@/hooks/usePolling";
 
 type RestaurantStatus = AdminRestaurant["status"];
 type FilterType = "All" | RestaurantStatus;
@@ -46,9 +47,7 @@ export default function RestaurantsPage() {
     }
   }, []);
 
-  useEffect(() => {
-    void loadRestaurants();
-  }, [loadRestaurants]);
+  usePolling(loadRestaurants, 10000);
 
   const counts = {
     All: restaurants.length,
@@ -87,6 +86,7 @@ export default function RestaurantsPage() {
       setSelectedRestaurant((current) =>
         current?.id === restaurant.id ? { ...current, status } : current
       );
+      notifyDataChange();
     } catch {
       setError(`Could not update ${restaurant.name}. Please try again.`);
     } finally {

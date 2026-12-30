@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import {
   getAdminStats,
@@ -16,6 +16,7 @@ import OrdersOverview from "@/features/admin/components/OrdersOverview";
 import PendingApprovals from "@/features/admin/components/PendingApproval";
 import RecentOrders from "@/features/admin/components/RecentOrder";
 import RecentRegistrations from "@/features/admin/components/RecentRegistration";
+import { usePolling } from "@/hooks/usePolling";
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<Stat[]>([]);
@@ -68,9 +69,7 @@ export default function DashboardPage() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
+  usePolling(fetchStats, 10000);
 
   return (
     <div className="min-h-screen bg-[#f8f8f8]">
