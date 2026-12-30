@@ -30,7 +30,7 @@ Restaurant manager registration and review:
 - `GET /restaurant-manager/restaurant` (manager, returns their application or `null`)
 - `POST /restaurant-manager/restaurant` (manager, submits details and logo/cover URLs for review)
 - `GET /restaurant-manager/dashboard` (approved manager only)
-- `GET /restaurant-manager/orders` and `PATCH /restaurant-manager/orders/:orderId/status` (approved manager only; order updates follow the order status lifecycle)
+- `GET /restaurant-manager/orders` and `PATCH /restaurant-manager/orders/:orderId/status` (manager; order updates follow the order status lifecycle, and accepting an order requires an approved restaurant)
 - `GET /restaurant-manager/categories` (manager), `POST /restaurant-manager/categories` (approved manager only; creates a shared category), `GET /restaurant-manager/foods`, `POST /restaurant-manager/foods`, `PUT /restaurant-manager/foods/:foodId`, `DELETE /restaurant-manager/foods/:foodId`
 - `GET /restaurants` (public, approved restaurants only)
 - `GET /v1/admin/restaurants` and `PUT /v1/admin/restaurants/:id/status` (admin)

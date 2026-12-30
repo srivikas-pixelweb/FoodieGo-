@@ -5,6 +5,7 @@ import {
   getManagerOrders,
   updateManagerOrderStatus,
   type ManagerOrder,
+  type RestaurantReviewStatus,
 } from "@/features/restaurant/services/manager.service";
 import ManagerAppShell from "@/features/restaurant/components/ManagerAppShell";
 import { usePolling } from "@/hooks/usePolling";
@@ -35,6 +36,8 @@ const nextStatus: Record<string, { value: string; label: string }> = {
 
 export default function ManagerOrdersPage() {
   const [orders, setOrders] = useState<ManagerOrder[]>([]);
+  const [restaurantStatus, setRestaurantStatus] =
+    useState<RestaurantReviewStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingOrderId, setSavingOrderId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -46,7 +49,8 @@ export default function ManagerOrdersPage() {
     try {
       const data = await getManagerOrders();
       // Skip results requested before a status change; they may be outdated.
-      if (changeCount === changeCountRef.current) setOrders(data);
+      if (changeCount === changeCountRef.current) setOrders(data.orders);
+      setRestaurantStatus(data.restaurantStatus);
       setLoadError("");
     } catch {
       setLoadError("Could not load the latest orders. Retrying automatically.");
@@ -76,6 +80,8 @@ export default function ManagerOrdersPage() {
     }
   };
 
+  const canAcceptOrders = restaurantStatus === "approved";
+
   return (
     <ManagerAppShell>
       <div className="mb-6">
@@ -88,6 +94,13 @@ export default function ManagerOrdersPage() {
       {(error || loadError) && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
           {error || loadError}
+        </p>
+      )}
+
+      {restaurantStatus !== null && !canAcceptOrders && (
+        <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          Your restaurant is not approved to take new orders right now. Please
+          finish the orders you have already accepted, and reject any new ones.
         </p>
       )}
 
@@ -137,14 +150,16 @@ export default function ManagerOrdersPage() {
                       <td className="whitespace-nowrap px-4 py-4 text-right">
                         {order.status === "placed" ? (
                           <div className="flex justify-end gap-2">
-                            <button
-                              type="button"
-                              disabled={saving}
-                              onClick={() => void changeStatus(order.id, "accepted")}
-                              className="rounded-lg bg-orange-800 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-900 disabled:opacity-50"
-                            >
-                              {saving ? "Updating..." : "Accept"}
-                            </button>
+                            {canAcceptOrders && (
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => void changeStatus(order.id, "accepted")}
+                                className="rounded-lg bg-orange-800 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-900 disabled:opacity-50"
+                              >
+                                {saving ? "Updating..." : "Accept"}
+                              </button>
+                            )}
                             <button
                               type="button"
                               disabled={saving}

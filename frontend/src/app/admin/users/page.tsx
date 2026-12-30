@@ -21,13 +21,11 @@ export default function UsersPage() {
   // Fetch users from database
   const fetchUsers = async () => {
     try {
-      setLoading(true);
-      setError("");
-
       const data = await getAllUsers();
       setUsers(
         data.filter((user) => user.role.trim().toLowerCase() === "customer")
       );
+      setError("");
     } catch (error) {
       console.error("Failed to fetch users:", error);
       setError("Unable to load users. Please try again.");
@@ -87,7 +85,6 @@ export default function UsersPage() {
         user.email,
         user.phone,
         formatDate(user.registrationDate),
-        user.status,
       ]);
 
     const csv = [headers, ...rows]

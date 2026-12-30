@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  getManagerOrders,
   getManagerRestaurant,
   type ManagerRestaurant,
 } from "@/features/restaurant/services/manager.service";
@@ -16,9 +18,12 @@ const reviewText: Record<string, string> = {
     "This restaurant is suspended. Please contact FoodieGo Admin for help.",
 };
 
+const unfinishedStatuses = ["placed", "accepted", "preparing"];
+
 export default function ManagerHomePage() {
   const router = useRouter();
   const [restaurant, setRestaurant] = useState<ManagerRestaurant | null>(null);
+  const [unfinishedOrders, setUnfinishedOrders] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -31,6 +36,12 @@ export default function ManagerHomePage() {
         router.replace("/owner/register");
       } else if (data.status === "approved") {
         router.replace("/owner/dashboard");
+      } else {
+        const { orders } = await getManagerOrders();
+        setUnfinishedOrders(
+          orders.filter((order) => unfinishedStatuses.includes(order.status))
+            .length
+        );
       }
     } catch {
       setError("Could not check your restaurant application.");
@@ -70,7 +81,21 @@ export default function ManagerHomePage() {
         <p className="mt-3 text-sm leading-6 text-gray-600">
           {error || reviewText[restaurant?.status ?? "pending"]}
         </p>
-        <div className="mt-6 flex justify-center gap-3">
+        {unfinishedOrders > 0 && (
+          <p className="mt-3 text-sm font-semibold text-gray-900">
+            You still have {unfinishedOrders} unfinished{" "}
+            {unfinishedOrders === 1 ? "order" : "orders"}.
+          </p>
+        )}
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {unfinishedOrders > 0 && (
+            <Link
+              href="/owner/orders"
+              className="rounded-lg bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-800"
+            >
+              Manage orders
+            </Link>
+          )}
           {restaurant?.status === "rejected" && (
             <button
               type="button"

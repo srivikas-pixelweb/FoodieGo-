@@ -101,11 +101,14 @@ export const getManagerDashboard = async () => {
 };
 
 export const getManagerOrders = async () => {
-  const response = await api.get<{ data: ManagerOrder[] }>(
-    "/restaurant-manager/orders",
-    authConfig()
-  );
-  return response.data.data;
+  const response = await api.get<{
+    data: ManagerOrder[];
+    restaurantStatus: RestaurantReviewStatus;
+  }>("/restaurant-manager/orders", authConfig());
+  return {
+    orders: response.data.data,
+    restaurantStatus: response.data.restaurantStatus,
+  };
 };
 
 export const updateManagerOrderStatus = async (
