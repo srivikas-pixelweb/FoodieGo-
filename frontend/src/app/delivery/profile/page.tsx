@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
 import {
@@ -9,6 +9,7 @@ import {
   updateDeliveryProfile,
   type DeliveryProfile,
 } from "@/services/delivery.service";
+import { notifyDataChange, usePolling } from "@/hooks/usePolling";
 
 type ProfileForm = {
   name: string;
@@ -35,11 +36,9 @@ export default function DeliveryProfilePage() {
   const [changingAvailability, setChangingAvailability] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const formDirtyRef = useRef(false);
 
-  useEffect(() => {
-    let isCurrent = true;
-
-    const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
       const token = sessionStorage.getItem("token");
 
       if (!token) {
@@ -50,8 +49,8 @@ export default function DeliveryProfilePage() {
 
       try {
         const result = await getDeliveryProfile(token);
-        if (isCurrent) {
-          setProfile(result);
+        setProfile(result);
+        if (!formDirtyRef.current) {
           setForm({
             name: result.name,
             email: result.email,
@@ -71,27 +70,18 @@ export default function DeliveryProfilePage() {
           return;
         }
 
-        if (isCurrent) {
-          setError(
+        setError(
             isAxiosError<{ message?: string }>(requestError)
               ? requestError.response?.data?.message ||
                   "Could not load your profile."
               : "Could not load your profile."
-          );
-        }
+        );
       } finally {
-        if (isCurrent) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
-    };
-
-    void loadProfile();
-
-    return () => {
-      isCurrent = false;
-    };
   }, [router]);
+
+  usePolling(loadProfile, 10000);
 
   const handleSaveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -123,6 +113,8 @@ export default function DeliveryProfilePage() {
         vehicleType: updatedProfile.vehicleType ?? "",
         vehicleNumber: updatedProfile.vehicleNumber ?? "",
       });
+      formDirtyRef.current = false;
+      notifyDataChange();
       setMessage("Profile details saved.");
     } catch (requestError: unknown) {
       if (
@@ -168,6 +160,7 @@ export default function DeliveryProfilePage() {
         nextAvailability
       );
       setProfile({ ...profile, availabilityStatus });
+      notifyDataChange();
       setMessage(
         `You are now ${availabilityStatus === "online" ? "online" : "offline"}.`
       );
@@ -290,9 +283,10 @@ export default function DeliveryProfilePage() {
                   required
                   minLength={3}
                   value={form.name}
-                  onChange={(event) =>
-                    setForm({ ...form, name: event.target.value })
-                  }
+                  onChange={(event) => {
+                    formDirtyRef.current = true;
+                    setForm({ ...form, name: event.target.value });
+                  }}
                   className="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-100"
                 />
               </label>
@@ -303,9 +297,10 @@ export default function DeliveryProfilePage() {
                   required
                   type="email"
                   value={form.email}
-                  onChange={(event) =>
-                    setForm({ ...form, email: event.target.value })
-                  }
+                  onChange={(event) => {
+                    formDirtyRef.current = true;
+                    setForm({ ...form, email: event.target.value });
+                  }}
                   className="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-100"
                 />
               </label>
@@ -317,9 +312,10 @@ export default function DeliveryProfilePage() {
                   type="tel"
                   minLength={10}
                   value={form.phone}
-                  onChange={(event) =>
-                    setForm({ ...form, phone: event.target.value })
-                  }
+                  onChange={(event) => {
+                    formDirtyRef.current = true;
+                    setForm({ ...form, phone: event.target.value });
+                  }}
                   className="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-100"
                 />
               </label>
@@ -335,9 +331,10 @@ export default function DeliveryProfilePage() {
                   <input
                     maxLength={50}
                     value={form.vehicleType}
-                    onChange={(event) =>
-                      setForm({ ...form, vehicleType: event.target.value })
-                    }
+                    onChange={(event) => {
+                      formDirtyRef.current = true;
+                      setForm({ ...form, vehicleType: event.target.value });
+                    }}
                     placeholder="e.g. Bicycle, Scooter"
                     className="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-100"
                   />
@@ -348,9 +345,10 @@ export default function DeliveryProfilePage() {
                   <input
                     maxLength={50}
                     value={form.vehicleNumber}
-                    onChange={(event) =>
-                      setForm({ ...form, vehicleNumber: event.target.value })
-                    }
+                    onChange={(event) => {
+                      formDirtyRef.current = true;
+                      setForm({ ...form, vehicleNumber: event.target.value });
+                    }}
                     placeholder="Optional"
                     className="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-100"
                   />

@@ -1,13 +1,14 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { isAxiosError } from "axios";
 import {
   getAllDeliveryPartners,
   updateDeliveryPartnerAvailability,
   type AdminDeliveryPartner as DeliveryPartner,
 } from "@/features/admin/services/admin.services";
+import { notifyDataChange, usePolling } from "@/hooks/usePolling";
 
 type AvailabilityStatus = DeliveryPartner["availability"];
 type FilterType = "All" | AvailabilityStatus;
@@ -44,38 +45,24 @@ export default function DeliveryPartnersPage() {
   );
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-
-    const loadPartners = async () => {
+  const loadPartners = useCallback(async () => {
       try {
         const data = await getAllDeliveryPartners();
-        if (active) {
-          setPartners(data);
-        }
+        setPartners(data);
       } catch (requestError: unknown) {
         console.error("Failed to load delivery partners:", requestError);
-        if (active) {
-          setError(
+        setError(
             getErrorMessage(
               requestError,
               "Unable to load delivery partners. Please try again."
             )
-          );
-        }
+        );
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
-    };
-
-    void loadPartners();
-
-    return () => {
-      active = false;
-    };
   }, []);
+
+  usePolling(loadPartners, 10000);
 
   const counts = {
     All: partners.length,
@@ -123,6 +110,7 @@ export default function DeliveryPartnersPage() {
       setSelectedPartner((previous) =>
         previous?.id === id ? { ...previous, availability } : previous
       );
+      notifyDataChange();
     } catch (requestError: unknown) {
       console.error(
         "Failed to update delivery partner availability:",

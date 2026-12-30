@@ -11,17 +11,18 @@ import {
   type AvailableDeliveryOrder,
   type DeliveryProfile,
 } from "@/services/delivery.service";
+import { notifyDataChange } from "@/hooks/usePolling";
 
 export default function AvailableOrdersPage() {
   const router = useRouter();
   const [orders, setOrders] = useState<AvailableDeliveryOrder[]>([]);
   const [availabilityStatus, setAvailabilityStatus] =
     useState<DeliveryProfile["availabilityStatus"] | null>(null);
+  const [hasActiveDelivery, setHasActiveDelivery] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [respondingOrderId, setRespondingOrderId] = useState<string | null>(null);
-  const [respondingAction, setRespondingAction] = useState<
-    "accept" | "reject" | null
-  >(null);
+  const [respondingActions, setRespondingActions] = useState<
+    Record<string, "accept" | "reject">
+  >({});
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -37,6 +38,8 @@ export default function AvailableOrdersPage() {
     };
 
     const loadOrders = async () => {
+      if (!isCurrent || requestInProgress) return;
+      requestInProgress = true;
       const token = sessionStorage.getItem("token");
 
       if (!token) {
@@ -55,6 +58,7 @@ export default function AvailableOrdersPage() {
         if (isCurrent) {
           setOrders(result.availableOrders);
           setAvailabilityStatus(result.availabilityStatus);
+          setHasActiveDelivery(result.hasActiveDelivery);
           setError(null);
         }
       } catch (requestError: unknown) {
@@ -103,15 +107,24 @@ export default function AvailableOrdersPage() {
       return;
     }
 
-    setRespondingOrderId(order.orderId);
-    setRespondingAction("accept");
+    setRespondingActions((current) => ({
+      ...current,
+      [order.orderId]: "accept",
+    }));
     setError(null);
     setSuccess(null);
 
     try {
-      await acceptDeliveryOrder(token, order.orderId);
-      setOrders([]);
+      await acceptDeliveryOrder(token, order.assignmentId);
+      setOrders((currentOrders) =>
+        currentOrders.filter(
+          (currentOrder) =>
+            currentOrder.assignmentId !== order.assignmentId
+        )
+      );
+      setHasActiveDelivery(true);
       setSuccess(`Order ${order.orderId} accepted.`);
+      notifyDataChange();
     } catch (requestError: unknown) {
       if (
         isAxiosError(requestError) &&
@@ -130,8 +143,11 @@ export default function AvailableOrdersPage() {
           : "Could not accept this order. Refresh and try again."
       );
     } finally {
-      setRespondingOrderId(null);
-      setRespondingAction(null);
+      setRespondingActions((current) => {
+        const next = { ...current };
+        delete next[order.orderId];
+        return next;
+      });
     }
   };
 
@@ -143,8 +159,10 @@ export default function AvailableOrdersPage() {
       return;
     }
 
-    setRespondingOrderId(order.orderId);
-    setRespondingAction("reject");
+    setRespondingActions((current) => ({
+      ...current,
+      [order.orderId]: "reject",
+    }));
     setError(null);
     setSuccess(null);
 
@@ -156,6 +174,7 @@ export default function AvailableOrdersPage() {
         )
       );
       setSuccess(`Order ${order.orderId} rejected.`);
+      notifyDataChange();
     } catch (requestError: unknown) {
       if (
         isAxiosError(requestError) &&
@@ -174,8 +193,11 @@ export default function AvailableOrdersPage() {
           : "Could not reject this order. Refresh and try again."
       );
     } finally {
-      setRespondingOrderId(null);
-      setRespondingAction(null);
+      setRespondingActions((current) => {
+        const next = { ...current };
+        delete next[order.orderId];
+        return next;
+      });
     }
   };
 
@@ -226,7 +248,25 @@ export default function AvailableOrdersPage() {
         <div className="flex min-h-48 items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
           Loading available orders…
         </div>
-      ) : error && !availabilityStatus ? null : availabilityStatus !== "online" ? (
+      ) : error && !availabilityStatus ? null : hasActiveDelivery ? (
+        <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 p-8 text-center">
+          <h2 className="font-semibold text-blue-900">Delivery in progress</h2>
+          <p className="mt-1 text-sm text-blue-800">
+            {orders.length === 0
+              ? "No other offers are available right now."
+              : orders.length === 1
+                ? "1 other offer remains unaccepted."
+                : `${orders.length} other offers remain unaccepted.`}{" "}
+            Complete this delivery before accepting another offer.
+          </p>
+          <Link
+            href="/delivery/dashboard"
+            className="mt-4 rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900"
+          >
+            View active delivery
+          </Link>
+        </div>
+      ) : availabilityStatus !== "online" ? (
         <div className="flex min-h-48 items-center justify-center rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
           Go online to see available delivery orders.
         </div>
@@ -320,22 +360,20 @@ export default function AvailableOrdersPage() {
                   <button
                     type="button"
                     onClick={() => void handleAcceptOrder(order)}
-                    disabled={respondingOrderId !== null}
+                    disabled={respondingActions[order.orderId] !== undefined}
                     className="w-full rounded-lg bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {respondingOrderId === order.orderId &&
-                    respondingAction === "accept"
+                    {respondingActions[order.orderId] === "accept"
                       ? "Accepting…"
                       : "Accept delivery"}
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleRejectOrder(order)}
-                    disabled={respondingOrderId !== null}
+                    disabled={respondingActions[order.orderId] !== undefined}
                     className="mt-2 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {respondingOrderId === order.orderId &&
-                    respondingAction === "reject"
+                    {respondingActions[order.orderId] === "reject"
                       ? "Rejecting…"
                       : "Reject request"}
                   </button>

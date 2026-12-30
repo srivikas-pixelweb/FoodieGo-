@@ -1,11 +1,12 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   getAllUsers,
   AdminUser,
 } from "@/features/admin/services/admin.services";
+import { usePolling } from "@/hooks/usePolling";
 
 type FilterType = "All" | "Active" | "Inactive";
 
@@ -19,7 +20,7 @@ export default function UsersPage() {
   const [error, setError] = useState("");
 
   // Fetch users from database
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -34,11 +35,9 @@ export default function UsersPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchUsers();
   }, []);
+
+  usePolling(fetchUsers, 10000);
 
   
 

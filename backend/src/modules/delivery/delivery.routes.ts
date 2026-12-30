@@ -6,6 +6,7 @@ import {
 import deliveryController from "./delivery.controller";
 import {
   validateAvailability,
+  validateAssignmentId,
   validateDeliveryProfile,
   validateDeliveryStatus,
   validateOrderId,
@@ -17,8 +18,8 @@ router.use(authenticate, requireDeliveryPartner);
 router.get("/dashboard", deliveryController.getDashboard);
 router.get("/available-orders", deliveryController.getAvailableOrders);
 router.post(
-  "/available-orders/:orderId/accept",
-  validateOrderId,
+  "/available-orders/:assignmentId/accept",
+  validateAssignmentId,
   deliveryController.acceptOrder
 );
 router.post(

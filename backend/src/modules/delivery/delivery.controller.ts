@@ -82,11 +82,11 @@ const acceptOrder = async (req: Request, res: Response): Promise<void> => {
     return;
   }
 
-  const { orderId } = req.params;
-  if (typeof orderId !== "string") {
+  const { assignmentId } = req.params;
+  if (typeof assignmentId !== "string") {
     res.status(400).json({
       success: false,
-      message: "Invalid order id",
+      message: "Invalid assignment id",
     });
     return;
   }
@@ -94,7 +94,7 @@ const acceptOrder = async (req: Request, res: Response): Promise<void> => {
   try {
     const result = await deliveryService.acceptOrder(
       req.userId,
-      orderId
+      assignmentId
     );
 
     if (!result) {
