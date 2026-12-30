@@ -19,7 +19,7 @@ export default function ManagerFoodsPage() {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [editingFoodId, setEditingFoodId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<ManagerFood | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -71,13 +71,18 @@ export default function ManagerFoodsPage() {
       setFoods((current) =>
         current.map((item) => item.id === food.id ? updated : item)
       );
-      setEditingFoodId(null);
+      setDraft((current) => (current?.id === food.id ? null : current));
     } catch {
       setError(`Could not update ${food.name}. Check its name and price.`);
     }
   };
 
   const removeFood = async (food: ManagerFood) => {
+    const confirmed = window.confirm(
+      `Delete ${food.name}? It will also be removed from customers' carts. To hide it for now, edit it and turn off Available instead.`
+    );
+    if (!confirmed) return;
+
     setError("");
     try {
       await deleteManagerFood(food.id);
@@ -88,8 +93,8 @@ export default function ManagerFoodsPage() {
   };
 
   const editFood = (id: string, patch: Partial<ManagerFood>) => {
-    setFoods((current) =>
-      current.map((food) => food.id === id ? { ...food, ...patch } : food)
+    setDraft((current) =>
+      current?.id === id ? { ...current, ...patch } : current
     );
   };
 
@@ -190,8 +195,9 @@ export default function ManagerFoodsPage() {
                   </td>
                 </tr>
               ) : foods.length ? (
-                foods.map((food) => {
-                  const editing = editingFoodId === food.id;
+                foods.map((savedFood) => {
+                  const editing = draft?.id === savedFood.id;
+                  const food = editing ? draft : savedFood;
                   const category = categories.find((item) => item.id === food.category_id);
                   return (
                     <tr key={food.id} className="border-b border-gray-100 last:border-0">
@@ -288,7 +294,7 @@ export default function ManagerFoodsPage() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setEditingFoodId(null)}
+                                onClick={() => setDraft(null)}
                                 className="text-gray-500 hover:underline"
                               >
                                 Cancel
@@ -297,7 +303,7 @@ export default function ManagerFoodsPage() {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => setEditingFoodId(food.id)}
+                              onClick={() => setDraft(savedFood)}
                               className="text-orange-800 hover:underline"
                             >
                               Edit
@@ -305,7 +311,7 @@ export default function ManagerFoodsPage() {
                           )}
                           <button
                             type="button"
-                            onClick={() => void removeFood(food)}
+                            onClick={() => void removeFood(savedFood)}
                             className="text-red-700 hover:underline"
                           >
                             Delete

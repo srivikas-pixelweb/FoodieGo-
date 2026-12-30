@@ -8,6 +8,12 @@ export interface DeliveryDashboard {
   activeDelivery: {
     orderId: string;
     restaurant: string;
+    restaurantAddress: string;
+    customerName: string;
+    deliveryAddress: string;
+    deliveryCity: string;
+    deliveryPincode: string;
+    items: { name: string; quantity: number }[];
     assignmentStatus: "assigned" | "accepted" | "picked_up" | "delivered";
     orderStatus: string;
   } | null;

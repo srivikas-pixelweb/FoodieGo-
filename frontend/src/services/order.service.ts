@@ -110,6 +110,14 @@ export const getCustomerOrderTracking = async (
   return response.data.data;
 };
 
+export const cancelCustomerOrder = async (orderId: string): Promise<void> => {
+  await api.patch(
+    `/v1/orders/${encodeURIComponent(orderId)}/cancel`,
+    {},
+    authConfig()
+  );
+};
+
 export const submitCustomerOrderReview = async (
   orderId: string,
   review: SubmitCustomerOrderReviewInput

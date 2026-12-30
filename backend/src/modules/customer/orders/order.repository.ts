@@ -2,14 +2,21 @@ import { PoolClient } from "pg";
 import pool from "../../../config/db";
 import { CreateOrderInput } from "./order.types";
 
+export interface OrderAddress {
+  id: string;
+  address_line: string;
+  city: string;
+  pincode: string;
+}
+
 // CHECK ADDRESS OWNERSHIP
 export const checkCustomerAddress = async (
   client: PoolClient,
   addressId: string,
   customerId: string
-) => {
-  const result = await client.query(
-    `SELECT id
+): Promise<OrderAddress | undefined> => {
+  const result = await client.query<OrderAddress>(
+    `SELECT id, address_line, city, pincode
      FROM addresses
      WHERE id = $1 AND user_id = $2`,
     [addressId, customerId]
@@ -56,18 +63,23 @@ export const insertOrder = async (
   client: PoolClient,
   customerId: string,
   data: CreateOrderInput,
+  address: OrderAddress,
   totalAmount: number
 ) => {
   const result = await client.query(
     `INSERT INTO orders
-     (customer_id, restaurant_id, address_id, total_amount)
-     VALUES ($1, $2, $3, $4)
+     (customer_id, restaurant_id, address_id, total_amount,
+      delivery_address_line, delivery_city, delivery_pincode)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING *`,
     [
       customerId,
       data.restaurant_id,
-      data.address_id,
+      address.id,
       totalAmount,
+      address.address_line,
+      address.city,
+      address.pincode,
     ]
   );
 

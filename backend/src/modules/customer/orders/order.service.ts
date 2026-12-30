@@ -115,6 +115,7 @@ export const createOrderService = async (
       client,
       customerId,
       data,
+      address,
       totalAmount
     );
 

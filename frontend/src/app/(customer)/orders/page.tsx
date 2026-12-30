@@ -10,9 +10,12 @@ import {
   type CustomerOrder,
 } from "@/services/order.service";
 
+const ORDERS_PER_PAGE = 5;
+
 export default function OrdersPage() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [visibleCount, setVisibleCount] = useState(ORDERS_PER_PAGE);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,7 +58,7 @@ export default function OrdersPage() {
     };
   }, []);
 
-  const recentOrders = orders.slice(0, 5);
+  const visibleOrders = orders.slice(0, visibleCount);
 
   return (
     <main className="min-h-[60vh] bg-[#F8F7F6] px-4 py-10">
@@ -97,7 +100,7 @@ export default function OrdersPage() {
               </section>
             ) : (
               <ul className="space-y-3">
-                {recentOrders.map((order) => (
+                {visibleOrders.map((order) => (
                   <li
                     key={order.id}
                     className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAE6E3] bg-white p-5"
@@ -141,6 +144,23 @@ export default function OrdersPage() {
                   </li>
                 ))}
               </ul>
+            )}
+
+            {visibleOrders.length < orders.length && (
+              <div className="mt-5 text-center">
+                <p className="text-xs text-gray-500">
+                  Showing {visibleOrders.length} of {orders.length} orders
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleCount((count) => count + ORDERS_PER_PAGE)
+                  }
+                  className="mt-2 min-h-10 rounded-lg border border-orange-700 px-4 py-2 text-sm font-semibold text-orange-700 transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2"
+                >
+                  Show older orders
+                </button>
+              </div>
             )}
           </>
         ) : (

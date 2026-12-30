@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   getManagerOrders,
   updateManagerOrderStatus,
   type ManagerOrder,
 } from "@/features/restaurant/services/manager.service";
 import ManagerAppShell from "@/features/restaurant/components/ManagerAppShell";
+import { usePolling } from "@/hooks/usePolling";
 
 const statusLabel: Record<string, string> = {
   placed: "New Order",
@@ -37,29 +38,32 @@ export default function ManagerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [savingOrderId, setSavingOrderId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const changeCountRef = useRef(0);
 
-  useEffect(() => {
-    let active = true;
-    getManagerOrders()
-      .then((data) => {
-        if (active) setOrders(data);
-      })
-      .catch(() => {
-        if (active) setError("Could not load orders. Please try again.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+  const loadOrders = useCallback(async () => {
+    const changeCount = changeCountRef.current;
+    try {
+      const data = await getManagerOrders();
+      // Skip results requested before a status change; they may be outdated.
+      if (changeCount === changeCountRef.current) setOrders(data);
+      setLoadError("");
+    } catch {
+      setLoadError("Could not load the latest orders. Retrying automatically.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  usePolling(loadOrders, 5000);
+
   const changeStatus = async (orderId: string, status: string) => {
+    changeCountRef.current += 1;
     setSavingOrderId(orderId);
     setError("");
     try {
       const updated = await updateManagerOrderStatus(orderId, status);
+      changeCountRef.current += 1;
       setOrders((current) =>
         current.map((order) =>
           order.id === updated.id ? { ...order, status: updated.status } : order
@@ -81,9 +85,9 @@ export default function ManagerOrdersPage() {
         </p>
       </div>
 
-      {error && (
+      {(error || loadError) && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-          {error}
+          {error || loadError}
         </p>
       )}
 
