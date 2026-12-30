@@ -44,6 +44,12 @@ const getDashboard = async (deliveryPartnerId: string) => {
       ? {
           orderId: activeDelivery.order_id,
           restaurant: activeDelivery.restaurant_name,
+          restaurantAddress: activeDelivery.restaurant_address,
+          customerName: activeDelivery.customer_name,
+          deliveryAddress: activeDelivery.delivery_address,
+          deliveryCity: activeDelivery.delivery_city,
+          deliveryPincode: activeDelivery.delivery_pincode,
+          items: activeDelivery.items,
           assignmentStatus: activeDelivery.assignment_status,
           orderStatus: activeDelivery.order_status,
         }

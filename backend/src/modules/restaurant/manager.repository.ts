@@ -162,7 +162,10 @@ export const getManagerDashboard = async (restaurantId: string) => {
            COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE) AS today_orders,
            COUNT(*) AS total_orders,
            COALESCE(
-             SUM(total_amount) FILTER (WHERE created_at >= CURRENT_DATE),
+             SUM(total_amount) FILTER (
+               WHERE created_at >= CURRENT_DATE
+                 AND status NOT IN ('placed', 'rejected', 'cancelled')
+             ),
              0
            ) AS today_sales
          FROM orders
@@ -388,11 +391,51 @@ export const deleteManagerFood = async (
   restaurantId: string,
   foodId: string
 ) => {
-  const result = await pool.query(
-    `DELETE FROM food_items
-     WHERE restaurant_id = $1 AND id = $2
-     RETURNING id`,
-    [restaurantId, foodId]
-  );
-  return result.rowCount !== 0;
+  const client = await pool.connect();
+  let transactionStarted = false;
+  try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    const food = await client.query(
+      `SELECT id FROM food_items
+       WHERE restaurant_id = $1 AND id = $2
+       FOR UPDATE`,
+      [restaurantId, foodId]
+    );
+    if (food.rowCount === 0) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return false;
+    }
+
+    // Past orders keep their own copy of the dish name and price.
+    await client.query(
+      `UPDATE order_items SET food_item_id = NULL WHERE food_item_id = $1`,
+      [foodId]
+    );
+
+    const removed = await client.query<{ cart_id: string }>(
+      `DELETE FROM cart_items WHERE food_item_id = $1 RETURNING cart_id`,
+      [foodId]
+    );
+    // An empty cart would still block adding food from another restaurant.
+    await client.query(
+      `DELETE FROM carts c
+       WHERE c.id = ANY($1::uuid[])
+         AND NOT EXISTS (SELECT 1 FROM cart_items ci WHERE ci.cart_id = c.id)`,
+      [removed.rows.map((row) => row.cart_id)]
+    );
+
+    await client.query(`DELETE FROM food_items WHERE id = $1`, [foodId]);
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+    return true;
+  } catch (error) {
+    if (transactionStarted) await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };

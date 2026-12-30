@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Banknote,
@@ -14,6 +14,7 @@ import {
   type ManagerDashboardData,
 } from "@/features/restaurant/services/manager.service";
 import ManagerAppShell from "@/features/restaurant/components/ManagerAppShell";
+import { usePolling } from "@/hooks/usePolling";
 
 const formatOrderStatus = (status: string) => {
   const labels: Record<string, string> = {
@@ -43,22 +44,18 @@ export default function ManagerDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    getManagerDashboard()
-      .then((data) => {
-        if (active) setDashboard(data);
-      })
-      .catch(() => {
-        if (active) setError("Could not load your restaurant dashboard.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+  const loadDashboard = useCallback(async () => {
+    try {
+      setDashboard(await getManagerDashboard());
+      setError("");
+    } catch {
+      setError("Could not load your restaurant dashboard.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  usePolling(loadDashboard, 10000);
 
   if (loading) {
     return (
@@ -68,7 +65,7 @@ export default function ManagerDashboardPage() {
     );
   }
 
-  if (error || !dashboard) {
+  if (!dashboard) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f7f7f8] px-4">
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
@@ -95,6 +92,12 @@ export default function ManagerDashboardPage() {
           Quick summary of your restaurant&apos;s orders and sales.
         </p>
       </div>
+
+      {error && (
+        <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          Could not refresh the dashboard. Showing the last loaded data.
+        </p>
+      )}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

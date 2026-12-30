@@ -92,11 +92,43 @@ export function DeliveryProgressCard({
           </div>
 
           <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Restaurant status:{" "}
+            Order status:{" "}
             <span className="font-semibold capitalize">
               {delivery.orderStatus.replaceAll("_", " ")}
             </span>
           </p>
+
+          <dl className="mt-4 grid gap-4 rounded-lg border border-gray-100 p-4 text-sm sm:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="font-medium text-gray-500">Restaurant pickup</dt>
+              <dd className="mt-1 font-semibold text-gray-900">
+                {delivery.restaurant}
+              </dd>
+              <dd className="break-words text-gray-600">
+                {delivery.restaurantAddress}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="font-medium text-gray-500">Customer drop-off</dt>
+              <dd className="mt-1 font-semibold text-gray-900">
+                {delivery.customerName}
+              </dd>
+              <dd className="break-words text-gray-600">
+                {delivery.deliveryAddress}, {delivery.deliveryCity}{" "}
+                {delivery.deliveryPincode}
+              </dd>
+            </div>
+            <div className="min-w-0 sm:col-span-2">
+              <dt className="font-medium text-gray-500">Items</dt>
+              <dd className="mt-1 break-words text-gray-900">
+                {delivery.items.length
+                  ? delivery.items
+                      .map((item) => `${item.quantity} × ${item.name}`)
+                      .join(", ")
+                  : "Order details unavailable"}
+              </dd>
+            </div>
+          </dl>
 
           <div className="mt-7">
             <div

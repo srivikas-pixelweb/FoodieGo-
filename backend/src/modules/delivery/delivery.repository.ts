@@ -28,6 +28,12 @@ export interface RecentDeliveryTripRow {
 export interface ActiveDeliveryRow {
   order_id: string;
   restaurant_name: string;
+  restaurant_address: string;
+  customer_name: string;
+  delivery_address: string;
+  delivery_city: string;
+  delivery_pincode: string;
+  items: { name: string; quantity: number }[];
   assignment_status: "assigned" | "accepted" | "picked_up";
   order_status: string;
 }
@@ -301,11 +307,27 @@ export const findActiveDelivery = async (
     `SELECT
        o.id::text AS order_id,
        r.name AS restaurant_name,
+       r.address AS restaurant_address,
+       customer.name AS customer_name,
+       COALESCE(o.delivery_address_line, address.address_line) AS delivery_address,
+       COALESCE(o.delivery_city, address.city) AS delivery_city,
+       COALESCE(o.delivery_pincode, address.pincode) AS delivery_pincode,
+       COALESCE(order_items.items, '[]'::json) AS items,
        da.status AS assignment_status,
        o.status AS order_status
      FROM delivery_assignments da
      INNER JOIN orders o ON o.id = da.order_id
      INNER JOIN restaurants r ON r.id = o.restaurant_id
+     INNER JOIN users customer ON customer.id = o.customer_id
+     INNER JOIN addresses address ON address.id = o.address_id
+     LEFT JOIN LATERAL (
+       SELECT json_agg(
+         json_build_object('name', oi.food_name, 'quantity', oi.quantity)
+         ORDER BY oi.id
+       ) AS items
+       FROM order_items oi
+       WHERE oi.order_id = o.id
+     ) order_items ON TRUE
      WHERE da.delivery_partner_id = $1
        AND da.status IN ('assigned', 'accepted', 'picked_up')
      ORDER BY da.assigned_at DESC, da.id DESC
@@ -448,9 +470,9 @@ export const findAvailableOrders = async (
        r.name AS restaurant_name,
        r.address AS restaurant_address,
        customer.name AS customer_name,
-       address.address_line AS delivery_address,
-       address.city AS delivery_city,
-       address.pincode AS delivery_pincode,
+       COALESCE(o.delivery_address_line, address.address_line) AS delivery_address,
+       COALESCE(o.delivery_city, address.city) AS delivery_city,
+       COALESCE(o.delivery_pincode, address.pincode) AS delivery_pincode,
        COALESCE(order_items.items, '[]'::json) AS items,
        o.created_at
      FROM orders o
@@ -571,6 +593,18 @@ export const updateDeliveryStatus = async (
        WHERE id = $2
        RETURNING status`,
       [status, current.id]
+    );
+
+    const orderStatus =
+      status === "picked_up" ? "out_for_delivery" : "delivered";
+    await client.query(`UPDATE orders SET status = $1 WHERE id = $2`, [
+      orderStatus,
+      orderId,
+    ]);
+    await client.query(
+      `INSERT INTO order_status_history (order_id, status, changed_by)
+       VALUES ($1, $2, $3)`,
+      [orderId, orderStatus, deliveryPartnerId]
     );
 
     await client.query("COMMIT");

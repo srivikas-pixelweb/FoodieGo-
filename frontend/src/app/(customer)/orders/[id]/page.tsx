@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { isAxiosError } from "axios";
@@ -18,6 +18,7 @@ import LoginPrompt from "@/components/common/LoginPrompt";
 import OrderReviewForm from "@/features/customer/components/OrderReviewForm";
 import {
   type CustomerOrderReview,
+  cancelCustomerOrder,
   getCustomerOrderTracking,
   type CustomerOrderTracking,
 } from "@/services/order.service";
@@ -168,6 +169,9 @@ export default function OrderTrackingPage() {
   const [order, setOrder] = useState<CustomerOrderTracking | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const cancelledOrderIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -187,7 +191,11 @@ export default function OrderTrackingPage() {
 
       try {
         const result = await getCustomerOrderTracking(orderId);
-        if (active) {
+        // Skip a refresh that was already on its way when the order was cancelled.
+        const isOutdated =
+          cancelledOrderIdRef.current === orderId &&
+          result.restaurantStatus === "placed";
+        if (active && !isOutdated) {
           setOrder(result);
           setError(null);
         }
@@ -217,6 +225,34 @@ export default function OrderTrackingPage() {
       clearTimeout(timer);
     };
   }, [orderId]);
+
+  const handleCancelOrder = async () => {
+    if (cancelling || !window.confirm("Cancel this order?")) return;
+
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      await cancelCustomerOrder(orderId);
+      cancelledOrderIdRef.current = orderId;
+      setOrder((current) =>
+        current
+          ? {
+              ...current,
+              restaurantStatus: "cancelled",
+              overallStatus: "cancelled",
+            }
+          : current
+      );
+    } catch (requestError: unknown) {
+      setCancelError(
+        isAxiosError(requestError) && requestError.response?.status === 400
+          ? "Could not cancel this order. The restaurant may have already accepted or rejected it."
+          : "Could not cancel this order. Please try again."
+      );
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   if (isAuthenticated === false) {
     return (
@@ -279,6 +315,31 @@ export default function OrderTrackingPage() {
               >
                 Could not refresh order status. Showing the latest available update.
               </p>
+            )}
+
+            {cancelError && (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              >
+                {cancelError}
+              </p>
+            )}
+
+            {order.restaurantStatus === "placed" && (
+              <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EAE6E3] bg-white p-5">
+                <p className="text-sm text-gray-600">
+                  You can cancel until the restaurant accepts your order.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleCancelOrder()}
+                  disabled={cancelling}
+                  className="min-h-10 rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {cancelling ? "Cancelling..." : "Cancel order"}
+                </button>
+              </section>
             )}
 
             {order.restaurantStatus === "rejected" ||

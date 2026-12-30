@@ -6,4 +6,6 @@ Restaurant manager applications are stored in `restaurants`; the manager's logo 
 
 Categories are shared records rather than restaurant-owned data. Food items belong to one restaurant and may reference a shared category; public menus expose only available foods from approved restaurants.
 
+Orders store a copy of the delivery address (`delivery_address_line`, `delivery_city`, `delivery_pincode`) taken when the order is placed. Editing a saved address in `addresses` does not change existing orders.
+
 Schema changes belong in `database/migrations/`; development fixtures belong in `database/seeds/`.

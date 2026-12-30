@@ -103,10 +103,14 @@ export const listOrders = async (req: Request, res: Response) => {
   const id = managerId(req, res);
   if (!id) return;
   try {
-    const restaurantId = await getApprovedRestaurantId(id, res);
-    if (!restaurantId) return;
-    const orders = await getManagerOrders(restaurantId);
-    return res.status(200).json({ success: true, data: orders });
+    const restaurant = await getRestaurantForOrders(id, res);
+    if (!restaurant) return;
+    const orders = await getManagerOrders(restaurant.id);
+    return res.status(200).json({
+      success: true,
+      data: orders,
+      restaurantStatus: restaurant.status,
+    });
   } catch (error) {
     console.error("GET MANAGER ORDERS ERROR:", error);
     return res.status(500).json({ success: false, message: "Could not load orders" });
@@ -123,10 +127,17 @@ export const editOrderStatus = async (req: Request, res: Response) => {
   }
 
   try {
-    const restaurantId = await getApprovedRestaurantId(id, res);
-    if (!restaurantId) return;
+    const restaurant = await getRestaurantForOrders(id, res);
+    if (!restaurant) return;
+    if (status === "accepted" && restaurant.status !== "approved") {
+      return res.status(403).json({
+        success: false,
+        message: "Only approved restaurants can accept new orders",
+        status: restaurant.status,
+      });
+    }
     const order = await updateManagerOrderStatus(
-      restaurantId,
+      restaurant.id,
       orderId,
       id,
       status
@@ -145,6 +156,20 @@ export const editOrderStatus = async (req: Request, res: Response) => {
       message: "Could not update order status",
     });
   }
+};
+
+// Orders stay manageable after a restaurant loses approval, so orders it has
+// already accepted can still be finished.
+const getRestaurantForOrders = async (id: string, res: Response) => {
+  const restaurant = await getManagerRestaurant(id);
+  if (!restaurant) {
+    res.status(404).json({
+      success: false,
+      message: "Restaurant registration is required",
+    });
+    return null;
+  }
+  return restaurant;
 };
 
 const getApprovedRestaurantId = async (id: string, res: Response) => {
