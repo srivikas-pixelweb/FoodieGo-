@@ -78,15 +78,19 @@ const getAvailableOrders = async (deliveryPartnerId: string) => {
     return null;
   }
 
-  const availableOrders =
+  const [activeDelivery, availableOrders] = await Promise.all([
+    findActiveDelivery(deliveryPartnerId),
     profile.availability_status === "online"
-      ? await findAvailableOrdersRecord(deliveryPartnerId)
-      : [];
+      ? findAvailableOrdersRecord(deliveryPartnerId)
+      : Promise.resolve([]),
+  ]);
 
   return {
     availabilityStatus: profile.availability_status,
+    hasActiveDelivery: activeDelivery !== null,
     availableOrders: availableOrders.map((order) => ({
       orderId: order.order_id,
+      assignmentId: order.assignment_id,
       orderStatus: order.order_status,
       restaurantName: order.restaurant_name,
       restaurantAddress: order.restaurant_address,
@@ -149,8 +153,14 @@ const updateAvailability = async (
   return updateDeliveryAvailabilityRecord(deliveryPartnerId, availability);
 };
 
-const acceptOrder = async (deliveryPartnerId: string, orderId: string) => {
-  const result = await acceptAvailableOrderRecord(deliveryPartnerId, orderId);
+const acceptOrder = async (
+  deliveryPartnerId: string,
+  assignmentId: string
+) => {
+  const result = await acceptAvailableOrderRecord(
+    deliveryPartnerId,
+    assignmentId
+  );
 
   switch (result.kind) {
     case "accepted":

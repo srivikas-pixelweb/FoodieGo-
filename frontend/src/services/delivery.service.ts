@@ -44,6 +44,7 @@ export interface DeliveryProfile {
 }
 
 export interface AvailableDeliveryOrder {
+  assignmentId: string;
   orderId: string;
   orderStatus: "accepted" | "preparing" | "ready";
   restaurantName: string;
@@ -73,12 +74,14 @@ export const getAvailableOrders = async (
   token: string
 ): Promise<{
   availabilityStatus: DeliveryProfile["availabilityStatus"];
+  hasActiveDelivery: boolean;
   availableOrders: AvailableDeliveryOrder[];
 }> => {
   const response = await api.get<{
     success: boolean;
     data: {
       availabilityStatus: DeliveryProfile["availabilityStatus"];
+      hasActiveDelivery: boolean;
       availableOrders: AvailableDeliveryOrder[];
     };
   }>("/v1/delivery/available-orders", {
@@ -90,10 +93,10 @@ export const getAvailableOrders = async (
 
 export const acceptDeliveryOrder = async (
   token: string,
-  orderId: string
+  assignmentId: string
 ): Promise<void> => {
   await api.post(
-    `/v1/delivery/available-orders/${encodeURIComponent(orderId)}/accept`,
+    `/v1/delivery/available-orders/${encodeURIComponent(assignmentId)}/accept`,
     {},
     { headers: { Authorization: `Bearer ${token}` } }
   );

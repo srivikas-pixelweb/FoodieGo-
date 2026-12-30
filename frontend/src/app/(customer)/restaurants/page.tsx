@@ -63,7 +63,7 @@ export default function RestaurantsPage() {
     : categories.slice(0, 5);
 
   return (
-    <main className="min-h-screen bg-[#F8F7F6]">
+    <main className="customer-dashboard-background dashboard-stagger-sections min-h-screen">
       <section className="border-b border-[#EAE6E3] bg-white">
         <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
@@ -183,13 +183,13 @@ export default function RestaurantsPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="dashboard-stagger-children grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((restaurant) => (
               <Link
                 key={restaurant.id}
                 href={`/restaurants/${restaurant.id}`}
                 aria-label={`View ${restaurant.name} menu`}
-                className="overflow-hidden rounded-2xl border border-[#E5E2DF] bg-white shadow-sm transition-shadow hover:shadow-md"
+                className="overflow-hidden rounded-2xl border border-[#E5E2DF] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
               >
                 <div className="relative h-40 bg-[#F2F0EE] sm:h-36">
                   {restaurant.cover_image_url ? (

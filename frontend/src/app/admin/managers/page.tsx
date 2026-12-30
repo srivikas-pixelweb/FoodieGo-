@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import {
@@ -10,6 +10,7 @@ import {
   type AdminRestaurantManager,
   type RestaurantStatus,
 } from "@/features/admin/services/admin.services";
+import { notifyDataChange, usePolling } from "@/hooks/usePolling";
 
 type FilterType = "All" | RestaurantStatus;
 
@@ -36,15 +37,10 @@ export default function RestaurantManagersPage() {
   >(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-
-    const loadManagers = async () => {
+  const loadManagers = useCallback(async () => {
       try {
         const result = await getAllRestaurantManagers();
-        if (active) {
-          setManagers(result);
-        }
+        setManagers(result);
       } catch (requestError: unknown) {
         if (
           isAxiosError(requestError) &&
@@ -56,29 +52,20 @@ export default function RestaurantManagersPage() {
           return;
         }
 
-        if (active) {
-          setError(
+        setError(
             isAxiosError<{ message?: string }>(requestError)
               ? requestError.response?.data?.message ||
                   "Could not load restaurant managers."
               : requestError instanceof Error
                 ? requestError.message
                 : "Could not load restaurant managers."
-          );
-        }
+        );
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
-    };
-
-    void loadManagers();
-
-    return () => {
-      active = false;
-    };
   }, [router]);
+
+  usePolling(loadManagers, 10000);
 
   const filters: { label: string; value: FilterType }[] = [
     { label: "All", value: "All" },
@@ -135,6 +122,7 @@ export default function RestaurantManagersPage() {
             }
           : current
       );
+      notifyDataChange();
     } catch (requestError: unknown) {
       if (
         isAxiosError(requestError) &&

@@ -18,6 +18,7 @@ import {
   updateDeliveryStatus,
   type DeliveryDashboard,
 } from "@/services/delivery.service";
+import { notifyDataChange } from "@/hooks/usePolling";
 
 function getCachedDeliveryName(): string | null {
   const cachedUser = sessionStorage.getItem("user");
@@ -191,6 +192,7 @@ export default function DeliveryPage() {
           ].slice(0, 5),
         };
       });
+      notifyDataChange();
     } catch (requestError: unknown) {
       if (
         isAxiosError(requestError) &&

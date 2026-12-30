@@ -104,11 +104,11 @@ export default function RestaurantMenuPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#F8F7F6] px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+    <main className="customer-dashboard-background min-h-screen px-4 py-6 sm:px-6 lg:px-8">
+      <div className="dashboard-stagger-sections mx-auto max-w-7xl">
         <Link
           href="/restaurants"
-          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-orange-800 hover:underline"
+          className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#EAE6E3] bg-white px-4 py-2 text-sm font-semibold text-orange-800 shadow-sm transition hover:bg-orange-50"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Back to restaurants
@@ -267,11 +267,11 @@ export default function RestaurantMenuPage() {
                     : "No menu items found in this category."}
                 </div>
               ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="dashboard-stagger-children grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredFoods.map((food) => (
                     <article
                       key={food.id}
-                      className="overflow-hidden rounded-2xl border border-[#E5E2DF] bg-white shadow-sm"
+                      className="overflow-hidden rounded-2xl border border-[#E5E2DF] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
                     >
                       <Link
                         href={`/restaurants/${restaurantId}/foods/${food.id}`}

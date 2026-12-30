@@ -256,8 +256,8 @@ export default function OrderTrackingPage() {
 
   if (isAuthenticated === false) {
     return (
-      <main className="min-h-[60vh] bg-[#F8F7F6] px-4 py-10">
-        <div className="mx-auto max-w-3xl">
+      <main className="customer-dashboard-background min-h-[60vh] px-4 py-10">
+        <div className="dashboard-enter-up mx-auto max-w-3xl">
           <LoginPrompt message="Please log in to track this order." />
         </div>
       </main>
@@ -265,8 +265,8 @@ export default function OrderTrackingPage() {
   }
 
   return (
-    <main className="min-h-[60vh] bg-[#F8F7F6] px-4 py-8 sm:py-10">
-      <div className="mx-auto max-w-5xl space-y-5">
+    <main className="customer-dashboard-background min-h-[60vh] px-4 py-8 sm:py-10">
+      <div className="dashboard-stagger-sections mx-auto max-w-5xl space-y-5">
         <Link
           href="/orders"
           className="inline-flex items-center gap-2 text-sm font-semibold text-orange-800 hover:text-orange-900"
