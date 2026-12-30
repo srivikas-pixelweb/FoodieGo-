@@ -58,8 +58,8 @@ export default function OrdersPage() {
   const recentOrders = orders.slice(0, 5);
 
   return (
-    <main className="min-h-[60vh] bg-[#F8F7F6] px-4 py-10">
-      <section className="mx-auto max-w-5xl space-y-5">
+    <main className="customer-dashboard-background min-h-[60vh] px-4 py-10">
+      <section className="dashboard-stagger-sections mx-auto max-w-5xl space-y-5">
         <h1 className="text-2xl font-bold text-[#222222]">Your orders</h1>
         {isAuthenticated === false ? (
           <LoginPrompt message="Please log in first to view your orders." />
@@ -96,11 +96,11 @@ export default function OrdersPage() {
                 </Link>
               </section>
             ) : (
-              <ul className="space-y-3">
+              <ul className="dashboard-stagger-children space-y-3">
                 {recentOrders.map((order) => (
                   <li
                     key={order.id}
-                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAE6E3] bg-white p-5"
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAE6E3] bg-white p-5 transition duration-300 hover:-translate-y-0.5 hover:shadow-md"
                   >
                     <div className="flex min-w-0 items-start gap-3">
                       <PackageCheck
