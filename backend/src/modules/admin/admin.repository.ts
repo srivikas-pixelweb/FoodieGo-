@@ -11,6 +11,11 @@ export interface AdminStatsRow {
     total_revenue: string;
 }
 
+export interface CompletedOrdersByDayRow {
+    date: string;
+    count: number;
+}
+
 // User Row Type
 export interface AdminUserRow {
     id: string;
@@ -74,6 +79,35 @@ const getAdminStats = async (): Promise<AdminStatsRow> => {
     const result = await pool.query<AdminStatsRow>(query);
 
     return result.rows[0];
+};
+
+const getCompletedOrdersByDay = async (): Promise<CompletedOrdersByDayRow[]> => {
+    const query = `
+        WITH days AS (
+            SELECT generate_series(
+                CURRENT_DATE - INTERVAL '6 days',
+                CURRENT_DATE,
+                INTERVAL '1 day'
+            )::date AS day
+        ),
+        completed_orders AS (
+            SELECT order_id, MIN(created_at)::date AS completed_on
+            FROM order_status_history
+            WHERE status = 'delivered'
+            GROUP BY order_id
+        )
+        SELECT
+            to_char(days.day, 'YYYY-MM-DD') AS date,
+            COUNT(completed_orders.order_id)::int AS count
+        FROM days
+        LEFT JOIN completed_orders
+            ON completed_orders.completed_on = days.day
+        GROUP BY days.day
+        ORDER BY days.day
+    `;
+
+    const result = await pool.query<CompletedOrdersByDayRow>(query);
+    return result.rows;
 };
 
 // Get All Users
@@ -269,6 +303,7 @@ const updateDeliveryPartnerAvailability = async (
 
 export default {
     getAdminStats,
+    getCompletedOrdersByDay,
     getAllUsers,
     getAllRestaurants,
     updateRestaurantStatus,

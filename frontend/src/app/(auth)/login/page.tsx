@@ -75,7 +75,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex-1 flex items-center justify-center px-4 py-8">
+    <main className="customer-dashboard-background flex-1 flex items-center justify-center px-4 py-8">
       {/* Login Card */}
       <div className="w-full max-w-[440px] bg-white rounded-[20px] border border-[#EAE6E3] shadow-[0_8px_30px_rgba(34,34,34,0.04)] px-7 py-9 sm:px-10 sm:py-10">
         <div className="text-center mb-7">

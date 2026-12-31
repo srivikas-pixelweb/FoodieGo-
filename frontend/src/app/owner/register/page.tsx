@@ -95,14 +95,14 @@ export default function ManagerRestaurantRegistrationPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f7f8]">
+      <main className="customer-dashboard-background flex min-h-screen items-center justify-center">
         <p className="text-sm text-gray-600">Loading restaurant registration...</p>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f7f8] px-4 py-10">
+    <main className="customer-dashboard-background min-h-screen px-4 py-10">
       <section className="mx-auto max-w-3xl">
         <div className="flex items-start justify-between gap-4">
           <div>

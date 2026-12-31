@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Clock3, ShieldCheck, ShoppingBag, Star } from "lucide-react";
 import ExploreAndPopular from "../components/ExploreAndPopular";
 import RecommendedForYou from "../components/RecommendedForYou";
 import {
@@ -48,6 +50,29 @@ const heroFoodCards = [
     image:
       "https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=600&q=85",
     className: "dashboard-food-card-right",
+  },
+];
+
+const foodStoryCards = [
+  {
+    name: "Loaded Burger",
+    image:
+      "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=500&q=85",
+  },
+  {
+    name: "Fresh Pizza",
+    image:
+      "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=500&q=85",
+  },
+  {
+    name: "Sushi Rolls",
+    image:
+      "https://images.unsplash.com/photo-1563612116625-3012372fccce?auto=format&fit=crop&w=500&q=85",
+  },
+  {
+    name: "Creamy Pasta",
+    image:
+      "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=500&q=85",
   },
 ];
 
@@ -264,6 +289,150 @@ export default function Dashboard() {
           </div>
         ) : (
           <>
+            {!isSearching && (
+              <section className="food-story-strip dashboard-enter-up relative overflow-hidden rounded-3xl border border-white/70 bg-white/90 px-5 py-5 shadow-sm backdrop-blur-sm sm:px-7">
+                <div className="relative z-10 max-w-sm">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-orange-700">
+                    Made to make you hungry
+                  </p>
+                  <h2 className="mt-1 text-2xl font-bold tracking-tight text-gray-900">
+                    Your next craving
+                  </h2>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Fresh favorites spinning in from neighborhood kitchens.
+                  </p>
+                </div>
+
+                <div className="food-story-orbit mt-5 grid grid-cols-2 items-center justify-items-center gap-3 sm:absolute sm:right-5 sm:top-1/2 sm:mt-0 sm:flex sm:-translate-y-1/2 sm:gap-4">
+                  {foodStoryCards.map((item, index) => (
+                    <article
+                      key={item.name}
+                      className={`food-story-card food-story-card-${index + 1} group relative h-24 w-[92px] shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-orange-50 shadow-lg sm:h-28 sm:w-[112px]`}
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                      />
+                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-2 pt-7 text-center text-[10px] font-bold text-white">
+                        {item.name}
+                      </span>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <div className="dashboard-enter-up dashboard-entry-delay-1 grid gap-3 sm:grid-cols-3">
+              <article className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/90 p-4 shadow-sm backdrop-blur-sm">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
+                  <Clock3 size={20} aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">Fast delivery</p>
+                  <p className="mt-0.5 text-xs text-gray-500">Fresh food at your door</p>
+                </div>
+              </article>
+              <article className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/90 p-4 shadow-sm backdrop-blur-sm">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                  <ShieldCheck size={20} aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">Verified kitchens</p>
+                  <p className="mt-0.5 text-xs text-gray-500">Approved local restaurants</p>
+                </div>
+              </article>
+              <article className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/90 p-4 shadow-sm backdrop-blur-sm">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+                  <ShoppingBag size={20} aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">Easy ordering</p>
+                  <p className="mt-0.5 text-xs text-gray-500">Cart, checkout, and tracking</p>
+                </div>
+              </article>
+            </div>
+
+            {!foodsLoading && foods.length > 0 && (
+              <section className="dashboard-enter-up dashboard-entry-delay-1">
+                <div className="mb-4 flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-orange-700">
+                      Crave something special
+                    </p>
+                    <h2 className="mt-1 text-2xl font-bold tracking-tight text-gray-900">
+                      Popular picks
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      foodSectionRef.current?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-800 hover:text-orange-900"
+                  >
+                    View menu <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="dashboard-stagger-children grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {foods.slice(0, 4).map((food, index) => (
+                    <article
+                      key={food.id}
+                      className="group overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg"
+                    >
+                      <Link
+                        href={`/restaurants/${food.restaurant_id}/foods/${food.id}`}
+                        className="relative block h-36 overflow-hidden bg-gradient-to-br from-orange-100 via-amber-50 to-orange-200"
+                      >
+                        {food.category_image_url ? (
+                          <img
+                            src={food.category_image_url}
+                            alt={food.name}
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-4xl" aria-hidden="true">
+                            {["🍔", "🍕", "🥗", "🍜"][index % 4]}
+                          </div>
+                        )}
+                        {index === 0 && (
+                          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-orange-800 shadow-sm">
+                            <Star size={11} fill="currentColor" aria-hidden="true" />
+                            Customer favorite
+                          </span>
+                        )}
+                      </Link>
+                      <div className="p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="truncate text-sm font-bold text-gray-900">
+                              {food.name}
+                            </h3>
+                            <p className="mt-1 truncate text-xs text-gray-500">
+                              {food.restaurant_name}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-sm font-bold text-orange-800">
+                            ₹{Number(food.price).toFixed(2)}
+                          </span>
+                        </div>
+                        <Link
+                          href={`/restaurants/${food.restaurant_id}/foods/${food.id}`}
+                          className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-orange-800"
+                        >
+                          View dish <ArrowRight size={13} aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <div className="dashboard-enter-up dashboard-entry-delay-1">
               <ExploreAndPopular
                 categories={categories}

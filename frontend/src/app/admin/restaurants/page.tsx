@@ -95,13 +95,16 @@ export default function RestaurantsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa] p-3 sm:p-5 lg:p-8">
+    <div className="min-h-full">
       <div className="mx-auto max-w-7xl">
         <div className="mb-7">
-          <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-white/85">
+            Restaurant directory
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
             Restaurants Management
           </h1>
-          <p className="text-sm text-gray-500">
+          <p className="mt-1 text-sm text-white/75">
             Review restaurant manager registrations and approve or reject them.
           </p>
         </div>

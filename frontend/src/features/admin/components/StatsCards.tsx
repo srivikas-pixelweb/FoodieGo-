@@ -20,14 +20,14 @@ export default function StatsCards({
         Array.from({ length: 4 }).map((_, index) => (
           <div
             key={index}
-            className="h-32 animate-pulse rounded-2xl border border-gray-200 bg-white p-4"
+            className="h-32 animate-pulse rounded-2xl border border-[#EEE7E1] bg-white p-4"
           />
         ))
       ) : (
         stats.map((stat) => (
           <div
             key={stat.title}
-            className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
+            className="group rounded-2xl border border-[#EEE7E1] bg-white p-5 shadow-[0_8px_24px_rgba(34,34,34,0.04)] transition hover:-translate-y-0.5 hover:border-[#E6CDBB] hover:shadow-[0_12px_30px_rgba(34,34,34,0.07)]"
           >
             <div className="mb-2 flex items-center justify-between">
               <p className="text-xs text-gray-500">

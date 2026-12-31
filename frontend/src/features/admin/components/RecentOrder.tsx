@@ -1,6 +1,6 @@
 export default function RecentOrders() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white xl:col-span-2">
+    <div className="overflow-hidden rounded-2xl border border-[#EEE7E1] bg-white shadow-[0_8px_24px_rgba(34,34,34,0.04)] xl:col-span-2">
       <div className="flex items-center justify-between p-4">
         <h2 className="text-lg font-bold text-gray-900">
           Recent Orders

@@ -13,6 +13,11 @@ export type AdminStats = {
   totalRevenue: number;
 };
 
+export type CompletedOrdersByDay = {
+  date: string;
+  count: number;
+};
+
 // User Type
 export type AdminUser = {
   id: string;
@@ -72,6 +77,11 @@ type AdminStatsResponse = {
   data: AdminStats;
 };
 
+type CompletedOrdersByDayResponse = {
+  success: boolean;
+  data: CompletedOrdersByDay[];
+};
+
 // Users API Response
 type AdminUsersResponse = {
   success: boolean;
@@ -119,6 +129,21 @@ export const getAdminStats = async (): Promise<AdminStats> => {
 
   const response = await axios.get<AdminStatsResponse>(
     `${API_URL}/v1/admin/stats`,
+    getAdminAuthConfig()
+  );
+
+  return response.data.data;
+};
+
+export const getCompletedOrdersByDay = async (): Promise<
+  CompletedOrdersByDay[]
+> => {
+  if (!API_URL) {
+    throw new Error("NEXT_PUBLIC_API_URL is not configured");
+  }
+
+  const response = await axios.get<CompletedOrdersByDayResponse>(
+    `${API_URL}/v1/admin/orders/completed-by-day`,
     getAdminAuthConfig()
   );
 

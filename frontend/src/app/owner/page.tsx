@@ -56,14 +56,14 @@ export default function ManagerHomePage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f7f8]">
+      <main className="customer-dashboard-background flex min-h-screen items-center justify-center">
         <p className="text-sm text-gray-600">Checking restaurant application...</p>
       </main>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f7f8] px-4">
+    <main className="customer-dashboard-background flex min-h-screen items-center justify-center px-4">
       <section className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
         <div className="mb-5 flex justify-end">
           <ManagerLogoutButton />

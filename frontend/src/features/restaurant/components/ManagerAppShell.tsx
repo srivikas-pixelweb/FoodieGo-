@@ -57,8 +57,8 @@ export default function ManagerAppShell({
   }, [initialRestaurant]);
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-[#202124]">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-48 border-r border-gray-200 bg-white md:block">
+    <div className="customer-dashboard-background min-h-screen text-[#202124]">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 border-r border-gray-200 bg-white md:block">
         <Link
           href="/owner/dashboard"
           className="flex h-16 items-center gap-2.5 border-b border-gray-100 px-4"
@@ -88,7 +88,7 @@ export default function ManagerAppShell({
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
                   active
                     ? "bg-[#fff0e8] text-[#9e3e00]"
-                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                    : "text-gray-600 hover:bg-[#fff7f2] hover:text-[#9e3e00]"
                 }`}
               >
                 <Icon size={16} aria-hidden="true" />
@@ -99,7 +99,7 @@ export default function ManagerAppShell({
         </nav>
       </aside>
 
-      <header className="sticky top-0 z-10 flex min-h-16 items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 sm:px-6 md:ml-48">
+      <header className="sticky top-0 z-10 flex min-h-16 items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 sm:px-6 md:ml-60">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-orange-100 font-bold text-orange-800">
             {restaurant?.logo_url ? (
@@ -139,7 +139,7 @@ export default function ManagerAppShell({
                 className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${
                   active
                     ? "bg-[#fff0e8] text-[#9e3e00]"
-                    : "text-gray-600 hover:bg-gray-50"
+                    : "text-gray-600 hover:bg-[#fff7f2]"
                 }`}
               >
                 <Icon size={14} aria-hidden="true" />
@@ -150,7 +150,7 @@ export default function ManagerAppShell({
         </nav>
       </div>
 
-      <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-8 md:ml-48 md:px-7">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 md:ml-60 md:px-8">
         {children}
       </main>
     </div>

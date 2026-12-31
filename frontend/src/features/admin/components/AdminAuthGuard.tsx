@@ -66,7 +66,7 @@ export default function AdminAuthGuard({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
+    <main className="customer-dashboard-background flex min-h-screen items-center justify-center px-4">
       {status === "error" ? (
         <div className="text-center">
           <p role="alert" className="text-sm text-red-700">

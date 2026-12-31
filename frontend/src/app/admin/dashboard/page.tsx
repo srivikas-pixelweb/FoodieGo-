@@ -72,7 +72,7 @@ export default function DashboardPage() {
   usePolling(fetchStats, 10000);
 
   return (
-    <div className="min-h-screen bg-[#f8f8f8]">
+    <div className="min-h-full">
 
       {/* Header */}
       <DashboardHeader

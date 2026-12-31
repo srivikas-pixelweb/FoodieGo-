@@ -52,7 +52,7 @@ export default function ManagerAuthGuard({
 
   if (authorized) return children;
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f7f8] px-4">
+    <main className="customer-dashboard-background flex min-h-screen items-center justify-center px-4">
       {failed ? (
         <div className="text-center">
           <p role="alert" className="text-sm text-red-700">

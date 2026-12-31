@@ -138,20 +138,50 @@ export function DeliveryProgressCard({
               aria-valuemax={2}
               aria-valuenow={currentStep}
               aria-valuetext={`${progressSteps[currentStep]}; step ${currentStep + 1} of ${progressSteps.length}`}
-              className="relative mx-5 h-1 rounded-full bg-gray-100"
+              className="relative mx-5 h-8"
             >
               <div
                 aria-hidden="true"
-                className={`h-full rounded-full bg-green-600 transition-all ${
-                  currentStep === 2
-                    ? "w-full"
-                    : currentStep === 1
-                      ? "w-1/2"
-                      : "w-0"
-                }`}
+                className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-gray-100"
               />
+              <div
+                aria-hidden="true"
+                className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-green-600 transition-all duration-700 ease-in-out motion-reduce:transition-none"
+                style={{ width: `${(currentStep / 2) * 100}%` }}
+              />
+              {progressSteps.map((step, index) => {
+                const isComplete = index < currentStep;
+                const isCurrent = index === currentStep;
+                return (
+                  <span
+                    key={step}
+                    aria-hidden="true"
+                    className={`absolute top-1/2 z-10 flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 ${
+                      isComplete
+                        ? "border-green-600 bg-green-600 text-white"
+                        : isCurrent
+                          ? "border-green-600 bg-white ring-4 ring-green-50"
+                          : "border-gray-200 bg-white"
+                    }`}
+                    style={{ left: `${(index / (progressSteps.length - 1)) * 100}%` }}
+                  >
+                    {isComplete && <Check size={10} strokeWidth={3} />}
+                  </span>
+                );
+              })}
+              <span
+                aria-hidden="true"
+                className="absolute top-1/2 z-20 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-green-600 bg-white shadow-md transition-[left] duration-700 ease-in-out motion-reduce:transition-none"
+                style={{ left: `${(currentStep / 2) * 100}%` }}
+              >
+                <img
+                  src="/images/foodiego-delivery-rider.png"
+                  alt=""
+                  className="h-7 w-7 object-contain"
+                />
+              </span>
             </div>
-            <ol className="mt-[-10px] grid grid-cols-3">
+            <ol className="grid grid-cols-3">
               {progressSteps.map((step, index) => {
                 const isComplete = index < currentStep;
                 const isCurrent = index === currentStep;
@@ -165,18 +195,6 @@ export function DeliveryProgressCard({
                         : "text-gray-400"
                     }`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`mb-2 flex h-5 w-5 items-center justify-center rounded-full border-2 ${
-                        isComplete
-                          ? "border-green-600 bg-green-600 text-white"
-                          : isCurrent
-                            ? "border-green-600 bg-white ring-4 ring-green-50"
-                            : "border-gray-200 bg-white"
-                      }`}
-                    >
-                      {isComplete && <Check size={12} strokeWidth={3} />}
-                    </span>
                     <span>{step}</span>
                   </li>
                 );

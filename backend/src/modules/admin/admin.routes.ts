@@ -8,6 +8,7 @@ const router = express.Router();
 router.use(authenticate, requireAdmin);
 
 router.get("/stats", adminController.getAdminStats);
+router.get("/orders/completed-by-day", adminController.getCompletedOrdersByDay);
 router.get("/users", adminController.getAllUsers);
 router.get("/restaurants", adminController.getAllRestaurants);
 router.put("/restaurants/:id/status", adminController.updateRestaurantStatus);

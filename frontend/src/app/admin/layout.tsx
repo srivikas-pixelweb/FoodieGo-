@@ -9,10 +9,12 @@ export default function AdminLayout({
 }) {
   return (
     <AdminAuthGuard>
-      <div className="flex min-h-screen flex-col bg-gray-50 md:flex-row">
+      <div className="customer-dashboard-background flex min-h-screen flex-col md:flex-row">
         <AdminSidebar />
 
-        <main className="min-w-0 flex-1 p-3 sm:p-4 lg:p-6">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+          {children}
+        </main>
       </div>
     </AdminAuthGuard>
   );

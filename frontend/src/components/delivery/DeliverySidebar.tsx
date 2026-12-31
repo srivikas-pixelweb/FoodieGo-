@@ -93,8 +93,8 @@ export default function DeliverySidebar() {
                 onClick={() => setIsOpen(false)}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-amber-100 text-amber-900"
-                    : "text-gray-700 hover:bg-amber-50 hover:text-amber-800"
+                    ? "bg-[#fff0e8] text-[#9e3e00]"
+                    : "text-gray-700 hover:bg-[#fff7f2] hover:text-[#9e3e00]"
                 }`}
               >
                 <Icon size={18} aria-hidden="true" />
@@ -107,7 +107,7 @@ export default function DeliverySidebar() {
         <button
           type="button"
           onClick={handleLogout}
-          className="mt-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-amber-50 hover:text-amber-800"
+          className="mt-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-[#fff7f2] hover:text-[#9e3e00] md:mt-auto"
         >
           <LogOut size={18} aria-hidden="true" />
           <span>Logout</span>

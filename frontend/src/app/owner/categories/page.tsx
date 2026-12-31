@@ -66,8 +66,8 @@ export default function ManagerCategoriesPage() {
     <ManagerAppShell>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Categories</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Categories</h1>
+          <p className="mt-1 text-sm text-white/75">
             Organize your menu with the available food categories.
           </p>
         </div>

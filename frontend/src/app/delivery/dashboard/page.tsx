@@ -13,6 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { DeliveryProgressCard } from "@/features/delivery/components/DeliveryProgressCard";
+import { DeliveryInspirationCard } from "@/features/delivery/components/DeliveryInspirationCard";
 import {
   getDeliveryDashboard,
   updateDeliveryStatus,
@@ -227,8 +228,12 @@ export default function DeliveryPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <header className="mb-5 flex flex-col gap-5 rounded-2xl bg-gradient-to-br from-amber-950 to-amber-800 p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-7">
-        <div>
+      <header className="relative isolate mb-5 flex flex-col gap-5 overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-5 text-white shadow-sm backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between sm:p-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-8 -top-16 h-48 w-48 rounded-full bg-orange-200/30 blur-3xl"
+        />
+        <div className="relative z-10">
           <p className="text-sm font-medium text-amber-100">
             Your delivery overview
           </p>
@@ -241,7 +246,7 @@ export default function DeliveryPage() {
         </div>
         <Link
           href="/delivery/available-orders"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-amber-900 transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-amber-900"
+          className="relative z-10 inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-amber-900 transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-amber-900"
         >
           Find available orders
           <ArrowRight size={16} aria-hidden="true" />
@@ -265,6 +270,8 @@ export default function DeliveryPage() {
         updateError={deliveryStatusError}
         onUpdateStatus={(status) => void handleUpdateDeliveryStatus(status)}
       />
+
+      <DeliveryInspirationCard />
 
       <section
         aria-label="Delivery summary"

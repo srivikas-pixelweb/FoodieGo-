@@ -21,8 +21,8 @@ export default function ManagerRestaurantProfilePage() {
   return (
     <ManagerAppShell restaurant={restaurant ?? undefined}>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Restaurant Profile</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Restaurant Profile</h1>
+        <p className="mt-1 text-sm text-white/75">
           Review the restaurant details currently shown to customers.
         </p>
       </div>

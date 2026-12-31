@@ -65,24 +65,33 @@ export default function CustomerRoleGuard({
     return children;
   }
 
+  if (status === "checking") {
+    return (
+      <main
+        className="foodiego-route-loading flex min-h-screen items-center justify-center"
+        role="status"
+        aria-live="polite"
+        aria-label="Checking your account"
+      >
+        <div className="foodiego-route-loader" aria-hidden="true" />
+      </main>
+    );
+  }
+
   return (
     <main className="flex min-h-[60vh] items-center justify-center bg-[#F8F7F6] px-4">
-      {status === "error" ? (
-        <div className="text-center">
-          <p role="alert" className="text-sm text-red-700">
-            Unable to verify your account. Please try again.
-          </p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="mt-3 text-sm font-semibold text-[#A04100] hover:underline"
-          >
-            Retry
-          </button>
-        </div>
-      ) : (
-        <p className="text-sm text-[#78716C]">Checking your account...</p>
-      )}
+      <div className="text-center">
+        <p role="alert" className="text-sm text-red-700">
+          Unable to verify your account. Please try again.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-3 text-sm font-semibold text-[#A04100] hover:underline"
+        >
+          Retry
+        </button>
+      </div>
     </main>
   );
 }

@@ -15,6 +15,15 @@ const getAdminStats = async () => {
     };
 };
 
+const getCompletedOrdersByDay = async () => {
+    const rows = await adminRepository.getCompletedOrdersByDay();
+
+    return rows.map((row) => ({
+        date: row.date,
+        count: Number(row.count),
+    }));
+};
+
 // Get All Users
 const getAllUsers = async () => {
     const users = await adminRepository.getAllUsers();
@@ -115,6 +124,7 @@ const updateDeliveryPartnerAvailability = async (
 
 export default {
     getAdminStats,
+    getCompletedOrdersByDay,
     getAllUsers,
     getAllRestaurants,
     updateRestaurantStatus,

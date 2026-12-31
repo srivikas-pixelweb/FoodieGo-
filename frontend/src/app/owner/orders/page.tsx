@@ -85,8 +85,8 @@ export default function ManagerOrdersPage() {
   return (
     <ManagerAppShell>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Orders</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Orders</h1>
+        <p className="mt-1 text-sm text-white/75">
           Accept or reject incoming orders and update kitchen progress.
         </p>
       </div>

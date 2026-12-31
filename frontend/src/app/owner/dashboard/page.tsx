@@ -59,7 +59,7 @@ export default function ManagerDashboardPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f7f8]">
+      <main className="customer-dashboard-background flex min-h-screen items-center justify-center">
         <p className="text-sm text-gray-600">Loading restaurant dashboard...</p>
       </main>
     );
@@ -67,7 +67,7 @@ export default function ManagerDashboardPage() {
 
   if (!dashboard) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f7f8] px-4">
+      <main className="customer-dashboard-background flex min-h-screen items-center justify-center px-4">
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
           <p role="alert" className="text-sm text-red-700">
             {error || "Restaurant dashboard is not available."}
@@ -87,8 +87,8 @@ export default function ManagerDashboardPage() {
   return (
     <ManagerAppShell restaurant={dashboard.restaurant}>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dashboard</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Dashboard</h1>
+        <p className="mt-1 text-sm text-white/75">
           Quick summary of your restaurant&apos;s orders and sales.
         </p>
       </div>

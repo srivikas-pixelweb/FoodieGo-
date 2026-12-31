@@ -24,6 +24,27 @@ const getAdminStats = async (
     }
 }
 
+const getCompletedOrdersByDay = async (
+    req: Request,
+    res: Response
+): Promise<void> => {
+    try {
+        const data = await adminService.getCompletedOrdersByDay();
+
+        res.status(200).json({
+            success: true,
+            data
+        });
+    } catch (error) {
+        console.error("Admin Completed Orders Chart Error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to fetch completed orders chart data"
+        });
+    }
+};
+
     const getAllUsers = async (
   req: Request,
   res: Response
@@ -249,6 +270,7 @@ const updateDeliveryPartnerAvailability = async (
 
 export default {
     getAdminStats,
+    getCompletedOrdersByDay,
     getAllUsers,
     getAllRestaurants,
     updateRestaurantStatus,

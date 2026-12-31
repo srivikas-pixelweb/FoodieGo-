@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Bike, Eye, EyeOff, Store, UserRound } from "lucide-react";
 import { registerUser } from "@/services/auth.service";
 
 type RegistrableRole = "customer" | "delivery" | "restaurant_manager";
@@ -18,7 +19,6 @@ interface RegisterFormData {
 
 export default function RegisterPage() {
   const router = useRouter();
-
   const [formData, setFormData] = useState<RegisterFormData>({
     fullName: "",
     email: "",
@@ -27,39 +27,33 @@ export default function RegisterPage() {
     password: "",
     confirmPassword: "",
   });
-
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
+    setFormData((current) => ({
+      ...current,
+      [event.target.name]: event.target.value,
     }));
-
     if (error) setError(null);
   };
 
-  const handleSubmit = async (
-    e: React.FormEvent<HTMLFormElement>
-  ) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setError(null);
 
     if (formData.fullName.trim().length < 3) {
       setError("Name must contain at least 3 characters.");
       return;
     }
-
     if (formData.password.length < 8) {
       setError("Password must be at least 8 characters.");
       return;
     }
-
     if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -67,8 +61,7 @@ export default function RegisterPage() {
 
     try {
       setLoading(true);
-
-      const response = await registerUser({
+      await registerUser({
         fullName: formData.fullName.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
@@ -76,19 +69,14 @@ export default function RegisterPage() {
         password: formData.password,
         confirmPassword: formData.confirmPassword,
       });
-
-      console.log("Registration successful:", response);
-
       router.push("/login");
-    } catch (err: unknown) {
-      console.error("Registration error:", err);
-
+    } catch (requestError: unknown) {
       if (
-        typeof err === "object" &&
-        err !== null &&
-        "response" in err
+        typeof requestError === "object" &&
+        requestError !== null &&
+        "response" in requestError
       ) {
-        const axiosError = err as {
+        const axiosError = requestError as {
           response?: {
             data?: {
               message?: string;
@@ -96,17 +84,14 @@ export default function RegisterPage() {
             };
           };
         };
-
         const data = axiosError.response?.data;
-
         const validationMessage = data?.errors
           ? Object.values(data.errors).flat()[0]
           : undefined;
-
         setError(
           validationMessage ||
-          data?.message ||
-          "Registration failed. Please try again."
+            data?.message ||
+            "Registration failed. Please try again."
         );
       } else {
         setError("Unable to connect to server. Please try again.");
@@ -116,61 +101,107 @@ export default function RegisterPage() {
     }
   };
 
-  return (
-    <main className="flex-1 flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md bg-white border border-gray-200/80 rounded-2xl p-8 shadow-sm">
+  const inputClass =
+    "h-11 w-full rounded-[10px] border border-[#DCD7D2] bg-white px-3.5 text-[14px] text-[#222222] placeholder:text-[#9A938E] transition focus:border-[#A04100] focus:outline-none focus:ring-2 focus:ring-[#A04100]/15";
+  const passwordStrength =
+    formData.password.length === 0
+      ? 0
+      : formData.password.length < 8
+        ? 1
+        : /[A-Z]/.test(formData.password) &&
+            /[0-9]/.test(formData.password)
+          ? 3
+          : 2;
+  const roleOptions = [
+    {
+      value: "customer" as const,
+      label: "Customer",
+      description: "Order food",
+      icon: UserRound,
+    },
+    {
+      value: "delivery" as const,
+      label: "Delivery",
+      description: "Deliver orders",
+      icon: Bike,
+    },
+    {
+      value: "restaurant_manager" as const,
+      label: "Restaurant",
+      description: "Manage kitchen",
+      icon: Store,
+    },
+  ];
 
-        {/* Heading */}
-        <div className="text-center mb-7">
-          <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
+  return (
+    <main className="customer-dashboard-background flex-1 flex items-center justify-center px-4 py-8">
+      <div className="w-full max-w-[560px] rounded-[20px] border border-[#EAE6E3] bg-white px-7 py-8 shadow-[0_8px_30px_rgba(34,34,34,0.08)] sm:px-9 sm:py-9">
+        <div className="mb-7 text-center">
+          <h1 className="text-[28px] font-bold tracking-tight text-[#222222]">
             Create account
           </h1>
-
-          <p className="text-xs text-gray-500 mt-2 max-w-xs mx-auto leading-relaxed">
-            Join FoodieGo to save your favorite restaurants and checkout
-            faster.
+          <p className="mt-2 text-[13.5px] leading-5 text-[#5A5552]">
+            Join FoodieGo to save your favorite restaurants and checkout faster.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-
-          {/* Error Message */}
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-medium px-3 py-2 rounded-lg">
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+            >
               {error}
             </div>
           )}
 
-          {/* Full Name */}
-          <div>
-            <label
-              htmlFor="fullName"
-              className="block text-xs font-bold text-gray-800 mb-1.5"
-            >
-              Full name
-            </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="fullName"
+                className="mb-1.5 block text-[12.5px] font-semibold text-[#222222]"
+              >
+                Full name
+              </label>
+              <input
+                id="fullName"
+                name="fullName"
+                type="text"
+                required
+                value={formData.fullName}
+                onChange={handleChange}
+                placeholder="Maya Lin"
+                className={inputClass}
+              />
+            </div>
 
-            <input
-              id="fullName"
-              name="fullName"
-              type="text"
-              required
-              value={formData.fullName}
-              onChange={handleChange}
-              placeholder="Maya Lin"
-              className="w-full px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition"
-            />
+            <div>
+              <label
+                htmlFor="phone"
+                className="mb-1.5 block text-[12.5px] font-semibold text-[#222222]"
+              >
+                Phone number
+              </label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                required
+                value={formData.phone}
+                onChange={handleChange}
+                placeholder="9876543210"
+                className={inputClass}
+              />
+            </div>
           </div>
 
-          {/* Email Address */}
           <div>
             <label
               htmlFor="email"
-              className="block text-xs font-bold text-gray-800 mb-1.5"
+              className="mb-1.5 block text-[12.5px] font-semibold text-[#222222]"
             >
               Email address
             </label>
-
             <input
               id="email"
               name="email"
@@ -179,62 +210,55 @@ export default function RegisterPage() {
               value={formData.email}
               onChange={handleChange}
               placeholder="maya.lin@example.com"
-              className="w-full px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition"
+              className={inputClass}
             />
           </div>
 
-          {/* Phone Number */}
-          <div>
-            <label
-              htmlFor="phone"
-              className="block text-xs font-bold text-gray-800 mb-1.5"
-            >
-              Phone number
-            </label>
+          <fieldset>
+            <legend className="mb-2 block text-[12.5px] font-semibold text-[#222222]">
+              I want to join as
+            </legend>
+            <div className="grid grid-cols-3 gap-2">
+              {roleOptions.map((role) => {
+                const RoleIcon = role.icon;
+                const selected = formData.role === role.value;
+                return (
+                  <button
+                    key={role.value}
+                    type="button"
+                    onClick={() =>
+                      setFormData((current) => ({
+                        ...current,
+                        role: role.value,
+                      }))
+                    }
+                    aria-pressed={selected}
+                    className={`flex min-h-[82px] flex-col items-center justify-center rounded-[12px] border px-2 py-2.5 text-center transition ${
+                      selected
+                        ? "border-[#A04100] bg-[#FFF5EC] text-[#A04100] ring-2 ring-[#A04100]/10"
+                        : "border-[#DDD7D1] bg-white text-[#5A5552] hover:border-[#B98A6D] hover:bg-[#FFFDFC]"
+                    }`}
+                  >
+                    <RoleIcon size={20} strokeWidth={1.8} aria-hidden="true" />
+                    <span className="mt-1.5 text-[12px] font-bold text-[#222222]">
+                      {role.label}
+                    </span>
+                    <span className="mt-0.5 hidden text-[10.5px] text-[#78716C] sm:block">
+                      {role.description}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
 
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              required
-              value={formData.phone}
-              onChange={handleChange}
-              placeholder="9876543210"
-              className="w-full px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition"
-            />
-          </div>
-
-          {/* Account Role */}
-          <div>
-            <label
-              htmlFor="role"
-              className="block text-xs font-bold text-gray-800 mb-1.5"
-            >
-              Role
-            </label>
-            <select
-              id="role"
-              name="role"
-              required
-              value={formData.role}
-              onChange={handleChange}
-              className="w-full px-3.5 py-2.5 text-sm text-gray-900 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition"
-            >
-              <option value="customer">Customer</option>
-              <option value="delivery">Delivery</option>
-              <option value="restaurant_manager">Restaurant Manager</option>
-            </select>
-          </div>
-
-          {/* Password */}
           <div>
             <label
               htmlFor="password"
-              className="block text-xs font-bold text-gray-800 mb-1.5"
+              className="mb-1.5 block text-[12.5px] font-semibold text-[#222222]"
             >
               Password
             </label>
-
             <div className="relative">
               <input
                 id="password"
@@ -244,63 +268,53 @@ export default function RegisterPage() {
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="At least 8 characters"
-                className="w-full pl-3.5 pr-10 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition"
+                className={`${inputClass} pr-11`}
               />
-
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label="Toggle password visibility"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
+                onClick={() => setShowPassword((current) => !current)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5A5552] transition-colors hover:text-[#222222]"
               >
-                {showPassword ? (
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542-7-4.477 0-8.268 2.943-9.542 7z"
-                    />
-                  </svg>
-                )}
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
+            {formData.password.length > 0 && (
+              <div className="mt-2">
+                <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+                  {[1, 2, 3].map((level) => (
+                    <span
+                      key={level}
+                      className={`h-1 rounded-full ${
+                        passwordStrength >= level
+                          ? passwordStrength === 1
+                            ? "bg-red-500"
+                            : passwordStrength === 2
+                              ? "bg-[#D97706]"
+                              : "bg-emerald-500"
+                          : "bg-[#EAE6E3]"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[10.5px] text-[#78716C]">
+                  {passwordStrength === 1
+                    ? "Weak password"
+                    : passwordStrength === 2
+                      ? "Good password"
+                      : "Strong password"}
+                </p>
+              </div>
+            )}
           </div>
 
-          {/* Confirm Password */}
           <div>
             <label
               htmlFor="confirmPassword"
-              className="block text-xs font-bold text-gray-800 mb-1.5"
+              className="mb-1.5 block text-[12.5px] font-semibold text-[#222222]"
             >
               Confirm password
             </label>
-
             <div className="relative">
               <input
                 id="confirmPassword"
@@ -310,72 +324,43 @@ export default function RegisterPage() {
                 value={formData.confirmPassword}
                 onChange={handleChange}
                 placeholder="Re-enter your password"
-                className="w-full pl-3.5 pr-10 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-500 transition"
+                className={`${inputClass} pr-11`}
               />
-
               <button
                 type="button"
                 onClick={() =>
-                  setShowConfirmPassword(!showConfirmPassword)
+                  setShowConfirmPassword((current) => !current)
                 }
-                aria-label="Toggle confirm password visibility"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
+                aria-label={
+                  showConfirmPassword
+                    ? "Hide confirm password"
+                    : "Show confirm password"
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5A5552] transition-colors hover:text-[#222222]"
               >
                 {showConfirmPassword ? (
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
-                    />
-                  </svg>
+                  <EyeOff size={18} />
                 ) : (
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                    />
-                  </svg>
+                  <Eye size={18} />
                 )}
               </button>
             </div>
           </div>
 
-          {/* Submit Button */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#a83f00] hover:bg-[#8f3500] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold py-3 rounded-xl transition-colors cursor-pointer mt-2"
+            className="mt-1 h-11 w-full cursor-pointer rounded-[10px] bg-[#9E3E00] text-[14px] font-semibold text-white transition-colors hover:bg-[#873500] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Creating Account..." : "Create Account"}
+            {loading ? "Creating account..." : "Create account"}
           </button>
         </form>
 
-        {/* Login Link */}
-        <p className="text-center text-xs text-gray-500 mt-6">
+        <p className="mt-6 text-center text-[13px] text-[#5A5552]">
           Already have an account?{" "}
           <Link
             href="/login"
-            className="font-bold text-[#a83f00] hover:underline"
+            className="font-semibold text-[#A04100] hover:underline"
           >
             Login
           </Link>
